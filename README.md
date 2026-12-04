@@ -4,6 +4,7 @@ Percussive guitar from zero: 65 lessons in 10 units (each with a "go deeper" exp
 
 ## Where to use it
 
+- **Website (any browser, phone or PC):** https://ehswhihi.github.io/boomtak/ — add it to your home screen; works offline; microphone tuner works here. Progress is stored per browser (move it with Me → progress code).
 - **Claude app (PC + iPhone):** https://claude.ai/artifact/66nqEhWbtmCULCDhcVCsXo — private to your account. Progress syncs between devices.
   On the PC you can install it as its own Windows app: open it in the Claude desktop app → Me → Settings → "Windows app: Install" (or "Install as app" in the artifact menu).
   The Claude app blocks the microphone, so the tuner there uses reference tones (tune by ear) and timing checks use tapping.
