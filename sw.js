@@ -1,10 +1,10 @@
 /* BoomTak service worker: keeps the app working offline.
    Network first (so updates arrive at once), cached copy when offline. */
-const CACHE = 'boomtak-v3';
+const CACHE = 'boomtak-v4';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/music.js', 'js/audio.js', 'js/mic.js', 'js/draw.js', 'js/player.js',
-  'js/content-lessons.js', 'js/content-songs.js', 'js/content-deep.js', 'js/content-more.js', 'js/views.js', 'js/tools.js', 'js/features.js', 'js/app.js',
+  'js/content-lessons.js', 'js/content-songs.js', 'js/content-deep.js', 'js/content-more.js', 'js/content-covers.js', 'js/views.js', 'js/tools.js', 'js/features.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', e => {

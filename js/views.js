@@ -493,6 +493,7 @@
     return h('a', { class: 'song-card', href: '#song-' + sg.id },
       h('div', { class: 'top' }, h('div', null, h('h3', null, sg.title), h('p', { class: 'small muted' }, sg.by)), levelDots(sg.level)),
       h('p', { class: 'small' }, sg.about),
+      sg.capo ? h('span', { class: 'pill teal' }, 'Capo ' + sg.capo + ' · ' + sg.key) : null,
       h('div', { class: 'chips' }, chords.length ? chords.map(c => h('span', { class: 'pill' }, c)) : h('span', { class: 'pill' }, 'Body percussion')),
       h('div', { class: 'tiny muted' }, best && best.acc != null ? 'Best ' + Math.round(best.acc * 100) + '% at ' + best.bpm + ' BPM' : best && best.plays ? 'Played ' + best.plays + '×' : unlocked ? 'Ready to play' : 'Best after lesson ' + BT.lessonNumber(sg.needs) + ' (you can try it now)'));
   }
@@ -501,8 +502,9 @@
     wrap.appendChild(h('section', { class: 'section' },
       h('h1', null, 'Songs'),
       h('p', { class: 'muted', style: 'max-width:62ch' }, 'Traditional tunes and grooves written for this course, from body percussion only to full percussive fingerstyle. Every song plays along with you, slows down, and loops any part.')));
+    wrap.appendChild(h('section', { class: 'section' }, h('h2', null, 'Popular songs as percussive covers'), h('p', { class: 'small muted' }, 'Real songs in their original key (use the capo shown). Chords, structure and grooves only; lyrics are not included.'), h('div', { class: 'song-grid' }, BT.SONGS.filter(s => s.cover).map(songCard))));
     for (let lv = 1; lv <= 5; lv++) {
-      const list = BT.SONGS.filter(s => s.level === lv);
+      const list = BT.SONGS.filter(s => s.level === lv && !s.cover);
       if (!list.length) continue;
       wrap.appendChild(h('section', { class: 'section' },
         h('h2', null, ['', 'Level 1 · no chords', 'Level 2 · first chords', 'Level 3 · four-chord songs', 'Level 4 · fingerstyle and 6/8', 'Level 5 · show-off'][lv]),
@@ -519,7 +521,7 @@
     const chords = BT.chordsUsed(c);
     const best = BT.state.songs[id];
     const open = () => BT.openPlayer(sg, {
-      title: sg.title, sub: sg.by, song: true, key: id,
+      title: sg.title, sub: sg.by + (sg.capo ? ' · Capo ' + sg.capo : ''), song: true, key: id,
       onPass: () => BT.markDaily('song'), onPlay: () => BT.markDaily('song'), onClose: () => BT.route(),
     });
     const head = h('section', { class: 'band' }, h('div', { class: 'wrap song-head' },
@@ -528,6 +530,8 @@
       h('div', { class: 'row' }, h('span', { class: 'muted' }, sg.by), levelDots(sg.level),
         h('span', { class: 'pill', style: 'background:var(--wood-2);color:var(--wood-ink)' }, sg.bpm + ' BPM · ' + c.beats + '/' + (c.grid === 1 ? 8 : 4))),
       h('p', { style: 'max-width:60ch' }, sg.about),
+      sg.cover ? h('p', { style: 'max-width:60ch;font-weight:650' }, (sg.capo ? 'Put a capo on fret ' + sg.capo + '. The chord shapes are what you finger; with the capo they sound in ' + sg.key + ', the original key.' : 'No capo needed. Key: ' + sg.key + '.')) : null,
+      sg.cover ? h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(sg.title + ' ' + sg.artist + ' percussive guitar cover'), target: '_blank', rel: 'noopener', style: 'color:var(--spruce)' }, 'Watch percussive covers of this song on YouTube') : null,
       h('div', { class: 'row' },
         h('button', { class: 'btn wood big', type: 'button', onclick: open }, BT.icon('play'), 'Play along'),
         best && best.acc != null ? h('span', { class: 'pill', style: 'background:var(--wood-2);color:var(--wood-ink)' }, BT.icon('trophy'), 'Best ' + Math.round(best.acc * 100) + '% at ' + best.bpm + ' BPM') : null)));

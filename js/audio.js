@@ -7,8 +7,8 @@
   let ctx = null, master, strBus, percBus, clickBus, noiseBuf;
   const voices = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   const cache = new Map();
-  let TUN = 'std'; // tuning used while scheduling the current hit
-  const om = s => BT.openMidi(s, TUN);
+  let TUN = 'std', CAPO = 0; // tuning and capo used while scheduling the current hit
+  const om = s => BT.openMidi(s, TUN) + CAPO;
 
   A.ctx = () => ctx;
   A.ensure = function () {
@@ -289,9 +289,10 @@
     noise(t, { type: 'bandpass', f: 1400, q: 3, dur: 0.05, vel: 0.5 * vel, dst });
     noise(t, { type: 'bandpass', f: 650, q: 4, dur: 0.07, vel: 0.35 * vel, dst });
   };
-  A.hit = function (t, h, chord, sess, tun) {
+  A.hit = function (t, h, chord, sess, tun, capo) {
     TUN = tun || 'std';
-    try { return hit1(t, h, chord, sess); } finally { TUN = 'std'; }
+    CAPO = capo || 0;
+    try { return hit1(t, h, chord, sess); } finally { TUN = 'std'; CAPO = 0; }
   };
   function hit1(t, h, chord, sess) {
     const v = h.acc ? 1.2 : 1;
@@ -318,15 +319,17 @@
     const t = c.currentTime + 0.03;
     for (const h of hits) A.hit(t, h, chord);
   };
-  A.strumNow = function (chord) { const c = A.ensure(); if (c) A.strum(c.currentTime + 0.03, chord, 'D', 1); };
+  A.strumNow = function (chord, capo) { const c = A.ensure(); if (!c) return; CAPO = capo || 0; try { A.strum(c.currentTime + 0.03, chord, 'D', 1); } finally { CAPO = 0; } };
   A.prewarm = function (comp) {
     if (!ctx) return;
     TUN = comp.tuning || 'std';
+    CAPO = comp.capo || 0;
     const seen = new Set();
     const add = (m, b) => { const k = m + '|' + b; if (!seen.has(k)) { seen.add(k); ks(m, b); } };
     for (const name of BT.chordsUsed(comp)) for (const s of BT.chordStrings(name)) add(om(s) + BT.fretOf(name, s), 0.6);
     for (const e of comp.events) for (const h of e.hits) if (h.k === 'P') add(om(h.s) + h.f, h.role === 'thumb' ? 0.4 : 0.6);
     TUN = 'std';
+    CAPO = 0;
   };
   /* Play a list of MIDI notes one after another (theory demos). */
   A.arp = function (midis, gap, sus) {
@@ -424,7 +427,7 @@
             const B = k * this.len + (e.beat - this.r0);
             if (B >= lo - 1e-9 && B < to - 1e-9) {
               const t = this.timeOf(B);
-              if (this.guide) for (const h of e.hits) A.hit(t, h, e.chord, this.sess, this.c.tuning);
+              if (this.guide) for (const h of e.hits) A.hit(t, h, e.chord, this.sess, this.c.tuning, this.c.capo);
               if (this.cb.onSched) this.cb.onSched(e, B, t);
             }
           }

@@ -76,7 +76,15 @@
     B5: { f: 'x244xx', fg: 'x134xx', bass: 5, alt: 4, name: 'B power chord', fam: 'Power',
       tip: 'The movable shape on strings 5, 4, 3: finger 1 on fret 2, fingers 3 and 4 on fret 4.' },
   };
-  BT.CHORD_ORDER = ['Em', 'Asus2', 'D', 'Em7', 'G', 'Cadd9', 'Dsus4', 'Am', 'E', 'C', 'Dm', 'Fmaj7', 'E5', 'G5', 'A5', 'B5'];
+  Object.assign(BT.CHORDS, {
+    Cmaj7: { f: 'x32000', fg: 'x32000', bass: 5, alt: 4, name: 'C major 7', fam: 'Song chords',
+      tip: 'C major without finger 1: strings 2 and 1 ring open. Soft and dreamy.' },
+    A7sus4: { f: 'x02033', fg: 'x01034', bass: 5, alt: 4, name: 'A7 sus4', fam: 'Song chords',
+      tip: 'Anchor family: fingers 3 and 4 stay on fret 3, finger 1 goes to string 4, fret 2. Skip string 6.' },
+    E7: { f: '020100', fg: '020100', bass: 6, alt: 4, name: 'E7', fam: 'Song chords',
+      tip: 'E major with finger 3 lifted: string 4 rings open. Bluesy, pulls toward A minor.' },
+  });
+  BT.CHORD_ORDER = ['Em', 'Asus2', 'D', 'Em7', 'G', 'Cadd9', 'Dsus4', 'Am', 'E', 'C', 'Dm', 'Fmaj7', 'E5', 'G5', 'A5', 'B5', 'Cmaj7', 'A7sus4', 'E7'];
   /* Chord quality for ear training and theory: notes as semitones above the root. */
   BT.QUALITY = { major: [0, 4, 7], minor: [0, 3, 7] };
   BT.fretOf = function (chord, s) {
