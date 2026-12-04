@@ -174,6 +174,9 @@
     quiz: {},      // lesson id -> true when all first tries were right
     daily: { date: '', done: [] },
     last: { lesson: '', song: '' },
+    custom: [],    // saved grooves from the groove builder
+    ear: {},       // best streak per ear-training game
+    reading: {},   // best accuracy per reading level
   });
   BT.defaultLocal = () => ({ volume: 0.9, metro: 0.75, tapOff: 0, micOff: null, micSens: 0.5, tuning: 'std', a4: 440 });
   function readJSON(k) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -213,6 +216,8 @@
       out.changes[id] = (out.changes[id] || []).concat((b.changes[id] || []).filter(r => !seen.has(r.at))).sort((p, q) => p.at - q.at).slice(-60);
     }
     for (const id in b.quiz || {}) out.quiz[id] = out.quiz[id] || b.quiz[id];
+    for (const k of ['ear', 'reading']) for (const id in b[k] || {}) out[k][id] = Math.max(out[k][id] || 0, b[k][id] || 0);
+    { const seen = new Map((out.custom || []).map(g => [g.id, g])); for (const g of b.custom || []) { const x = seen.get(g.id); if (!x || (g.at || 0) > (x.at || 0)) seen.set(g.id, g); } out.custom = Array.from(seen.values()); }
     if ((b.set && b.set.at || 0) > (out.set.at || 0)) out.set = Object.assign({}, out.set, b.set);
     if (b.daily && b.daily.date && b.daily.date >= (out.daily.date || '')) {
       out.daily = b.daily.date === out.daily.date

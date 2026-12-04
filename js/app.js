@@ -3,7 +3,7 @@
   'use strict';
   const BT = window.BT, h = BT.h;
   const NAV = [['learn', 'learn', 'Learn'], ['songs', 'songs', 'Songs'], ['practice', 'practice', 'Practice'], ['me', 'me', 'Me']];
-  const GROUP = { lesson: 'learn', song: 'songs', tuner: 'practice', metronome: 'practice', changes: 'practice', chords: 'practice', grooves: 'practice' };
+  const GROUP = { lesson: 'learn', song: 'songs', tuner: 'practice', metronome: 'practice', changes: 'practice', chords: 'practice', grooves: 'practice', ear: 'practice', fretboard: 'practice', builder: 'practice', glossary: 'practice', session: 'practice', reading: 'practice' };
 
   function buildNav(active) {
     const links = document.getElementById('navLinks');

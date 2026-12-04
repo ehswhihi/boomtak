@@ -23,12 +23,18 @@
   V.practice = function (main) {
     const wrap = h('div', { class: 'wrap' });
     const tools = [
+      ['#session', 'play', 'Guided session', '15–20 minutes, station by station'],
       ['#tuner', 'tuner', 'Tuner', 'Reference tones and microphone tuner'],
       ['#metronome', 'practice', 'Metronome', 'Clicks or a guitar-drum beat'],
       ['#grooves', 'grid', 'Groove library', 'Every pattern, over any chord'],
+      ['#builder', 'sliders', 'Groove builder', 'Design and save your own grooves'],
+      ['#reading', 'eye', 'Rhythm reading', 'New patterns to read and tap'],
+      ['#ear', 'ear', 'Ear training', 'Drum sounds, major or minor, strings'],
+      ['#fretboard', 'guitar', 'Fretboard explorer', 'Every note on the neck'],
       ['#changes', 'timer', 'Chord changes', 'One-minute change trainer'],
       ['#chords', 'chord', 'Chord library', 'All chords with sound and diagrams'],
-      ['#me', 'sliders', 'Timing and settings', 'Calibrate, left-handed, backup'],
+      ['#glossary', 'learn', 'Glossary', 'Every music word explained'],
+      ['#me', 'me', 'Timing and settings', 'Calibrate, left-handed, backup'],
     ];
     wrap.appendChild(h('section', { class: 'section' }, h('h1', null, 'Practice'),
       h('p', { class: 'muted', style: 'max-width:62ch' }, 'Tools for your daily routine. Tune first, warm up with a groove, then drill the chord change that slows you down.'),
@@ -41,7 +47,7 @@
     o = o || {};
     const box = h('div', { class: 'tuner' });
     host.appendChild(box);
-    let tuning = BT.local.tuning || 'std';
+    let tuning = o.tuning || BT.local.tuning || 'std';
     let selected = null, repeatT = 0, micT = 0, hist = [];
     const sel = h('select', { class: 'sel', 'aria-label': 'Tuning' }, Object.keys(BT.TUNINGS).map(k => h('option', { value: k, selected: k === tuning ? '' : null }, BT.TUNINGS[k].name)));
     // gauge
@@ -284,10 +290,10 @@
   /* ---------- Chord library ---------- */
   V.chords = function (main) {
     const body = page(main, 'Chord library', 'Tap a chord for finger steps, sound and the shape on the guitar.');
-    const fams = ['Start', 'Anchor', 'A minor family'];
+    const fams = ['Start', 'Anchor', 'A minor family', 'Power'];
     for (const f of fams) {
       const list = BT.CHORD_ORDER.filter(c => BT.CHORDS[c].fam === f);
-      body.appendChild(h('h2', null, f === 'Start' ? 'First chords' : f === 'Anchor' ? 'The anchor family' : 'The A minor family'));
+      body.appendChild(h('h2', null, { Start: 'First chords', Anchor: 'The anchor family', 'A minor family': 'The A minor family', Power: 'Power chords' }[f]));
       body.appendChild(h('div', { class: 'lib-grid' }, list.map(c => h('button', { class: 'chord-card', type: 'button', style: 'width:auto', onclick: () => BT.openChord(c) },
         h('b', null, c), BT.draw.chord(c), h('span', { class: 'tiny muted' }, BT.CHORDS[c].name)))));
     }
@@ -296,6 +302,17 @@
   /* ---------- Groove library ---------- */
   V.grooves = function (main) {
     const body = page(main, 'Groove library', 'Every pattern from the course. Pick a chord and loop it with the speed trainer.');
+    const mine = BT.state.custom || [];
+    body.appendChild(h('div', { class: 'section-head' }, h('h2', null, 'Your grooves'), h('a', { class: 'btn small', href: '#builder' }, BT.icon('plus'), 'Build one')));
+    if (!mine.length) body.appendChild(h('p', { class: 'small muted' }, 'Grooves you save in the groove builder show up here.'));
+    mine.forEach(g => {
+      const meter = { e8: [4, 2], s16: [4, 4], w34: [3, 2], c68: [6, 1] }[g.meter] || [4, 2];
+      const ex = { title: g.name, pat: { A: g.pat }, bars: (g.chords && g.chords.length ? g.chords : ['Em']).map(c => c + ':A').join(' '), beats: meter[0], grid: meter[1], accents: meter[0] === 6 ? [0, 3] : undefined, bpm: 72, min: 40, max: 200, loop: true };
+      body.appendChild(h('div', { class: 'card' }, h('div', { class: 'section-head' }, h('h3', null, g.name), h('span', { class: 'tiny muted' }, (g.chords || []).join(' · '))),
+        BT.gridFor(BT.compile(ex), 0).el,
+        h('div', { class: 'pl-row' }, h('button', { class: 'btn primary small', type: 'button', onclick: () => BT.openPlayer(ex, { title: g.name, sub: 'Your groove', key: 'custom-' + g.id }) }, BT.icon('play'), 'Play along'))));
+    });
+    body.appendChild(h('h2', null, 'Course grooves'));
     for (const g of BT.GROOVES) {
       const c = BT.compile(BT.grooveEx(g));
       const best = BT.state.best['groove-' + g.id];
@@ -362,6 +379,7 @@
       sens.addEventListener('input', () => { BT.local.micSens = +sens.value; BT.saveLocal(); });
       row('Microphone sensitivity', 'Higher hears softer hits; lower ignores room noise', sens);
     }
+    wrap.appendChild(BT.features.badges());
     const sec = h('section', { class: 'section' }, h('h2', null, 'Settings'), list);
     wrap.appendChild(sec);
     const appSlot = h('div');

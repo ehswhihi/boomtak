@@ -26,7 +26,7 @@
     return un.length ? un[un.length - 1] : BT.GROOVES[0];
   };
   BT.grooveEx = function (g, chord) {
-    return { title: g.name, id: 'groove-' + g.id, pat: { A: g.pat }, bars: (chord || g.chord) + ':A', bpm: g.bpm, beats: g.beats || 4, grid: g.grid || 2, accents: g.accents, min: 40, max: 200, loop: true };
+    return { title: g.name, id: 'groove-' + g.id, pat: { A: g.pat }, bars: (chord || g.chord) + ':A', bpm: g.bpm, beats: g.beats || 4, grid: g.grid || 2, accents: g.accents, swing: g.swing, min: 40, max: 200, loop: true };
   };
 
   function sectionHead(title, extra) {
@@ -38,6 +38,36 @@
     return w;
   }
   BT.levelDots = levelDots;
+
+  /* A lesson's steps plus its "go deeper" extras. */
+  BT.lessonSteps = function (L) {
+    const d = BT.DEEP && BT.DEEP[L.id];
+    if (!d) return L.steps;
+    const extra = [];
+    if (d.why) extra.push({ t: 'deep', title: 'Understand it deeper', body: d.why, sounds: d.sounds });
+    if (d.mistakes && d.mistakes.length) extra.push({ t: 'mistakes', items: d.mistakes });
+    if (d.practice || d.ready) extra.push({ t: 'plan', practice: d.practice, ready: d.ready });
+    return L.steps.concat(extra);
+  };
+  /* Sound demo buttons used in explanations. */
+  BT.playSound = function (sd) {
+    const ctx = BT.audio.ensure();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + 0.05;
+    if (sd.notesHz) return BT.audio.chordNotes(sd.notesHz.map(f => BT.ftom(f)));
+    if (sd.notes) return sd.together ? BT.audio.chordNotes(sd.notes) : BT.audio.arp(sd.notes, sd.gap || 0.45);
+    if (sd.chords) { sd.chords.forEach((c, i) => setTimeout(() => BT.audio.strumNow(c), i * 1300)); return; }
+    if (sd.chord && !sd.hits && !sd.hit) return BT.audio.strumNow(sd.chord);
+    const hits = sd.hits || (sd.hit ? [sd.hit] : []);
+    hits.forEach((k, i) => {
+      const t = t0 + i * 0.5;
+      const hs = k.indexOf('HM') === 0 ? [4, 3, 2, 1].map(s2 => ({ k: 'HM', s: s2, f: +k.slice(2) })) : [{ k }];
+      hs.forEach(hh => BT.audio.hit(t, hh, sd.chord || 'Em'));
+    });
+  };
+  BT.soundButtons = function (list) {
+    return h('div', { class: 'sound-btns' }, list.map(sd => h('button', { class: 'btn small', type: 'button', onclick: () => BT.playSound(sd) }, BT.icon('volume'), sd.label)));
+  };
 
   /* ---------- Learn (home) ---------- */
   V.learn = function (main) {
@@ -97,7 +127,7 @@
       plan.appendChild(el);
     }
     const wrap = h('div', { class: 'wrap' });
-    wrap.appendChild(h('section', { class: 'section' }, sectionHead('Today’s practice', h('span', { class: 'muted small' }, 'About 15–20 minutes')), plan));
+    wrap.appendChild(h('section', { class: 'section' }, sectionHead('Today’s practice', h('a', { class: 'btn small primary', href: '#session' }, BT.icon('play'), 'Guided session')), plan, h('p', { class: 'small muted' }, 'About 15–20 minutes. The guided session walks you through all of it with a timer.')));
 
     // course path
     const path = h('section', { class: 'section' }, sectionHead('The course'));
@@ -124,11 +154,12 @@
   V.lesson = function (main, id) {
     const L = BT.lessonById(id);
     if (!L) { location.hash = '#learn'; return; }
+    const steps = BT.lessonSteps(L);
     BT.state.last.lesson = id;
     BT.save();
     BT.ui.goals[id] = BT.ui.goals[id] || new Set();
     BT.ui.quiz[id] = BT.ui.quiz[id] || {};
-    let i = Math.min(BT.ui.step[id] || 0, L.steps.length - 1);
+    let i = Math.min(BT.ui.step[id] || 0, steps.length - 1);
     const title = h('div', { class: 'lt' }, 'Lesson ' + BT.lessonNumber(id) + ' · ' + L.title);
     const bar = h('i');
     const count = h('span', { class: 'tiny muted mono' });
@@ -141,23 +172,23 @@
     const nextB = h('button', { class: 'btn primary big', type: 'button' });
     main.appendChild(h('div', { class: 'lesson-foot' }, h('div', { class: 'wrap narrow' }, back, nextB)));
     back.addEventListener('click', () => { if (i > 0) show(i - 1); else location.hash = '#learn'; });
-    nextB.addEventListener('click', () => { if (i < L.steps.length - 1) show(i + 1); else finish(); });
+    nextB.addEventListener('click', () => { if (i < steps.length - 1) show(i + 1); else finish(); });
     function show(n) {
       BT.stopAllPlayers();
       BT.stopTools();
       i = n;
       BT.ui.step[id] = n;
-      BT.clear(body).appendChild(renderStep(L, L.steps[n], n));
-      bar.style.width = Math.round(((n + 1) / L.steps.length) * 100) + '%';
-      count.textContent = n + 1 + '/' + L.steps.length;
-      BT.clear(nextB).append(n < L.steps.length - 1 ? 'Next' : 'Finish lesson', BT.icon(n < L.steps.length - 1 ? 'next' : 'check'));
+      BT.clear(body).appendChild(renderStep(L, steps[n], n));
+      bar.style.width = Math.round(((n + 1) / steps.length) * 100) + '%';
+      count.textContent = n + 1 + '/' + steps.length;
+      BT.clear(nextB).append(n < steps.length - 1 ? 'Next' : 'Finish lesson', BT.icon(n < steps.length - 1 ? 'next' : 'check'));
       window.scrollTo(0, 0);
     }
     function finish() {
       BT.stopAllPlayers();
-      const quizSteps = L.steps.map((s, j) => (s.t === 'quiz' ? j : -1)).filter(j => j >= 0);
+      const quizSteps = steps.map((s, j) => (s.t === 'quiz' ? j : -1)).filter(j => j >= 0);
       const quizOK = quizSteps.every(j => BT.ui.quiz[id][j] !== false);
-      const goalSteps = L.steps.map((s, j) => (s.t === 'play' && s.goal ? j : -1)).filter(j => j >= 0);
+      const goalSteps = steps.map((s, j) => (s.t === 'play' && s.goal ? j : -1)).filter(j => j >= 0);
       const goalsOK = goalSteps.every(j => BT.ui.goals[id].has(j));
       const stars = 1 + (quizOK ? 1 : 0) + (goalsOK ? 1 : 0);
       const old = BT.state.lessons[id];
@@ -186,9 +217,18 @@
       fig.appendChild(h('div', { class: 'cap' }, 'Seen from your seat: string 6 (thickest) is the top line in this picture, string 1 (thinnest) the bottom line.'));
     } else if (name.startsWith('zone:')) {
       const z = name.slice(5);
-      const g = BT.draw.guitar({ crop: 'body', zones: true, labels: true });
+      const g = BT.draw.guitar({ crop: 'body', zones: true, labels: true, extraLabels: ['N', 'P'].includes(z) ? [z] : null });
       g.focusZone(z);
       fig.appendChild(g.el);
+    } else if (name === 'ladder') {
+      const rows = [['Whole note', 1], ['Half notes', 2], ['Quarter notes', 4], ['Eighth notes', 8], ['Sixteenths', 16]];
+      fig.appendChild(h('div', { class: 'ladder' }, rows.map(([l, n]) => h('div', { class: 'ladder-row' }, h('span', null, l),
+        h('div', { class: 'ladder-cells', style: 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))' }, Array.from({ length: n }, () => h('i')))))));
+      fig.appendChild(h('div', { class: 'cap' }, 'One bar of 4/4 split into smaller and smaller notes. Every row lasts exactly the same time.'));
+    } else if (name === 'alphabet') {
+      const names = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+      fig.appendChild(h('div', { class: 'alpha' }, names.map(n => h('span', { class: n.includes('#') ? '' : 'nat' }, n.replace('#', '♯')))));
+      fig.appendChild(h('div', { class: 'cap' }, 'All 12 notes. The white boxes are the 7 letter notes. Between B and C, and between E and F, there is no ♯ note.'));
     } else if (name === 'posture') fig.appendChild(BT.draw.posture());
     else if (name === 'hands') fig.appendChild(BT.draw.hands());
     else if (name === 'grid-demo') fig.appendChild(BT.gridFor(BT.compile(BT.ex('K . S . K K S .', 'N', 80)), 0).el);
@@ -311,7 +351,7 @@
         const qs = BT.ui.quiz[L.id];
         const fb = h('p', { class: 'quiz-fb' });
         const wrap = h('div', { class: 'quiz' }, h('p', { class: 'quiz-q' }, s.q));
-        if (s.sound) wrap.appendChild(h('button', { class: 'btn', type: 'button', onclick: () => BT.audio.tone(BT.openMidi(s.sound.s)) }, BT.icon('volume'), 'Play the sound'));
+        if (s.sound) wrap.appendChild(h('button', { class: 'btn', type: 'button', onclick: () => (s.sound.chord ? BT.audio.strumNow(s.sound.chord) : BT.audio.tone(BT.openMidi(s.sound.s))) }, BT.icon('volume'), 'Play the sound'));
         let answered = false;
         s.opts.forEach((o, j) => {
           const b = h('button', { class: 'opt', type: 'button' }, o);
@@ -349,7 +389,7 @@
         break;
       }
       case 'chord': box.appendChild(BT.chordPanel(s.chord, s.body)); break;
-      case 'tuner': head(s.title); BT.tools.tuner(box, { embedded: true }); break;
+      case 'tuner': head(s.title); BT.tools.tuner(box, { embedded: true, tuning: s.tuning }); break;
       case 'changes': BT.tools.changes(box, s.a, s.b); break;
       case 'legend': {
         head(s.title);
@@ -359,6 +399,48 @@
           lg.appendChild(h('div', { class: 'legend-item' }, h('span', { class: 'g ' + info.cls }, kk === 'F' ? 'i' : kk === 'HM' ? '◇' : info.glyph), h('span', null, h('b', null, info.name + '. '), info.desc)));
         }
         box.appendChild(lg);
+        break;
+      }
+      case 'deep': {
+        box.appendChild(h('p', { class: 'step-kicker' }, 'Go deeper'));
+        head(s.title);
+        prose(s.body);
+        if (s.sounds) box.appendChild(BT.soundButtons(s.sounds));
+        break;
+      }
+      case 'sounds': {
+        head(s.title);
+        prose(s.body);
+        box.appendChild(BT.soundButtons(s.sounds || []));
+        callouts();
+        break;
+      }
+      case 'mistakes': {
+        box.appendChild(h('p', { class: 'step-kicker' }, 'Go deeper'));
+        head('Common mistakes and fixes');
+        box.appendChild(h('div', { class: 'mistakes' }, s.items.map(([p, f]) => h('div', { class: 'mistake' }, h('b', null, p), h('span', null, f)))));
+        break;
+      }
+      case 'plan': {
+        box.appendChild(h('p', { class: 'step-kicker' }, 'Go deeper'));
+        head('Your practice plan');
+        box.appendChild(h('div', { class: 'planbox' },
+          s.practice ? h('div', null, h('h3', null, 'How to practise this'), h('p', null, s.practice)) : null,
+          s.ready ? h('div', null, h('h3', null, 'Move on when…'), h('p', null, s.ready)) : null));
+        box.appendChild(h('p', { class: 'small muted' }, 'Not there yet? Finish the lesson anyway and repeat its play-alongs tomorrow. Short daily repeats beat one long session.'));
+        break;
+      }
+      case 'fretmap': {
+        head(s.title);
+        prose(s.body);
+        BT.features.fretExplorer(box, { strings: s.strings, frets: s.frets || 12, quiz: s.quiz, compact: true });
+        callouts();
+        break;
+      }
+      case 'builder': {
+        head(s.title);
+        prose(s.body);
+        BT.features.builder(box, { compact: true });
         break;
       }
       case 'song': {
@@ -451,10 +533,13 @@
         best && best.acc != null ? h('span', { class: 'pill', style: 'background:var(--wood-2);color:var(--wood-ink)' }, BT.icon('trophy'), 'Best ' + Math.round(best.acc * 100) + '% at ' + best.bpm + ' BPM') : null)));
     main.appendChild(head);
     const wrap = h('div', { class: 'wrap' });
-    if (chords.length) {
+    if (sg.tuning && sg.tuning !== 'std') {
+      wrap.appendChild(h('section', { class: 'section' }, h('div', { class: 'callout warn' }, BT.icon('warn'), h('div', null, 'This song uses the ' + BT.TUNINGS[sg.tuning].name + ' tuning. Tune to it first in the ', h('a', { href: '#tuner' }, 'Tuner'), ', and back to standard afterwards.'))));
+    } else if (chords.length) {
       wrap.appendChild(h('section', { class: 'section' }, sectionHead('Chords'),
         h('div', { class: 'chord-strip' }, chords.map(n => h('button', { class: 'chord-card', type: 'button', onclick: () => BT.openChord(n) }, h('b', null, n), BT.draw.chord(n))))));
     }
+    wrap.appendChild(BT.features.songSteps(sg));
     // patterns
     const pats = [];
     c.bars.forEach((b, i) => { if (!pats.find(p => p.key === b.pat)) pats.push({ key: b.pat, bar: i }); });

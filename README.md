@@ -1,6 +1,6 @@
 # BoomTak Guitar
 
-Percussive guitar from zero: 44 lessons in 9 units, 14 songs, play-along player, tuner, metronome, chord library, groove library, chord-change trainer.
+Percussive guitar from zero: 65 lessons in 10 units (each with a "go deeper" explanation, common mistakes and a practice plan), 18 songs, play-along player, tuner, metronome, guided practice sessions, ear training, fretboard explorer, groove builder, rhythm reading drill, chord and groove libraries, chord-change trainer, glossary and achievements. Works offline and installs to the home screen.
 
 ## Where to use it
 
@@ -14,6 +14,8 @@ Percussive guitar from zero: 44 lessons in 9 units, 14 songs, play-along player,
 - `index.html` – shell; `css/app.css` – all styles
 - `js/util.js` helpers + state · `js/music.js` chords, tunings, pattern compiler · `js/audio.js` guitar synth + transport
 - `js/mic.js` tuner pitch + hit detection · `js/draw.js` guitar/chord/hands/posture/TAB drawings · `js/player.js` play-along player
-- `js/content-lessons.js` the course · `js/content-songs.js` songs + grooves · `js/views.js` Learn/Lesson/Songs · `js/tools.js` tools + Me · `js/app.js` routing, sync, boot
+- `js/content-lessons.js` the course · `js/content-more.js` v2 lessons + songs · `js/content-deep.js` deeper explanations · `js/content-songs.js` songs + grooves
+- `js/views.js` Learn/Lesson/Songs · `js/tools.js` tools + Me · `js/features.js` ear training, fretboard, builder, glossary, session, reading, achievements · `js/app.js` routing, sync, boot
+- `sw.js` offline cache · `manifest.webmanifest` + `icons/` home-screen app
 
 Pattern language (one token per step): `K` kick, `S` snare slap, `H` tick, `B` thumb slap, `D`/`U` strums, `X` slap strum, `T`/`t` bass/alternate bass, `1`–`6` pluck a string, `*12` harmonics, `s@f` explicit note (suffix `*` harmonic, `h` hammer-on, `p` pull-off, `^` tap), `a+b` together, `.` rest.
