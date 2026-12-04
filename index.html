@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BoomTak Guitar</title>
+<meta name="description" content="Percussive guitar from zero: lessons, songs, play-along, tuner and metronome.">
+<meta name="theme-color" content="#3f1d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BoomTak">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233f1d12'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%23f0cf92'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%231a0c06'/%3E%3Ccircle cx='47' cy='18' r='6' fill='%23e0533a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="app">
+  <nav class="nav" id="nav" aria-label="Main">
+    <a class="brand" href="#learn" aria-label="BoomTak home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">BoomTak</span>
+    </a>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+  <main id="main" class="main" tabindex="-1">
+    <div class="boot">
+      <p class="boot-title">BoomTak Guitar</p>
+      <p>Loading your lessons…</p>
+    </div>
+  </main>
+</div>
+<div id="overlay" class="overlay" hidden></div>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/util.js"></script>
+<script src="js/music.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mic.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/player.js"></script>
+<script src="js/content-lessons.js"></script>
+<script src="js/content-songs.js"></script>
+<script src="js/views.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
