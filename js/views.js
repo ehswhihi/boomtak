@@ -501,7 +501,7 @@
     const wrap = h('div', { class: 'wrap' });
     wrap.appendChild(h('section', { class: 'section' },
       h('h1', null, 'Songs'),
-      h('p', { class: 'muted', style: 'max-width:62ch' }, 'Traditional tunes and grooves written for this course, from body percussion only to full percussive fingerstyle. Every song plays along with you, slows down, and loops any part.')));
+      h('p', { class: 'muted', style: 'max-width:62ch' }, 'Popular songs arranged as percussive covers, plus traditional tunes and grooves written for this course. Every song plays along with you, slows down, and loops any part.')));
     wrap.appendChild(h('section', { class: 'section' }, h('h2', null, 'Popular songs as percussive covers'), h('p', { class: 'small muted' }, 'Real songs in their original key (use the capo shown). Chords, structure and grooves only; lyrics are not included.'), h('div', { class: 'song-grid' }, BT.SONGS.filter(s => s.cover).map(songCard))));
     for (let lv = 1; lv <= 5; lv++) {
       const list = BT.SONGS.filter(s => s.level === lv && !s.cover);
