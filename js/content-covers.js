@@ -136,3 +136,105 @@
   }
   BT.SONGS.unshift(...covers);
 })();
+
+/* v3: simpler, very well-known songs, and an easy version of every song. */
+(function () {
+  'use strict';
+  const BT = window.BT;
+  const rep = (s, n) => Array(n).fill(s).join(' ');
+  const loop = (chords, p) => chords.map(c => c + ':' + p).join(' ');
+  const GROOVE = 'K+T 3 S 2 K+T 1 S 2', POP = 'D . X U D U X U', ISLAND = 'D . X U . U X U', END = 'D . . . . . . .';
+  Object.assign(BT.CHORDS, {
+    D69: { f: '2x0200', fg: '1x0200', bass: 6, alt: 4, name: 'D6/9 with F♯ bass', fam: 'Song chords',
+      tip: 'Two fingers: finger 1 on string 6, fret 2, finger 2 on string 3, fret 2. Let finger 1 lightly touch string 5 so it stays silent.' },
+  });
+  if (!BT.CHORD_ORDER.includes('D69')) BT.CHORD_ORDER.push('D69');
+  const easy = [
+    {
+      id: 'horse-no-name', title: 'A Horse with No Name', artist: 'America', year: 1971, level: 1, needs: 'l43', capo: 0, key: 'E minor',
+      about: 'Only two chords, back and forth for the whole song: Em and a two-finger D6/9. The easiest real song there is.',
+      bpm: 122, min: 60, max: 130,
+      pat: { V: 'D . D U . U D U', C: ISLAND, E: END },
+      bars: rep('Em:V D69:V', 8) + ' ' + rep('Em:C D69:C', 8) + ' ' + rep('Em:V D69:V', 4) + ' Em:E',
+      sections: { 0: 'Verse', 16: 'Chorus', 32: 'Outro' },
+    },
+    {
+      id: 'country-roads', title: 'Take Me Home, Country Roads', artist: 'John Denver', year: 1971, level: 2, needs: 'l53', capo: 2, key: 'A major',
+      about: 'G, Em, D and Cadd9. Verses with a gentle kick-bass groove, a big sing-along chorus with the pop slap.',
+      bpm: 82, min: 50, max: 100,
+      pat: { V: GROOVE, C: POP, E: END },
+      bars: rep(loop(['G', 'Em', 'D', 'Cadd9', 'G'], 'V'), 2) + ' ' + loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'G'], 'C') + ' ' +
+        rep(loop(['G', 'Em', 'D', 'Cadd9', 'G'], 'V'), 2) + ' ' + loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'G'], 'C') + ' G:E',
+      sections: { 0: 'Verse', 10: 'Chorus', 18: 'Verse 2', 28: 'Chorus 2' },
+    },
+    {
+      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', year: 2004, level: 2, needs: 'l53', capo: 2, key: 'A major',
+      about: 'Eight bars on repeat: G, D, Em, Cadd9, then G, D, Cadd9, Cadd9. Pop slap in the verse, island slap in the chorus.',
+      bpm: 76, min: 50, max: 100,
+      pat: { V: POP, C: ISLAND, E: END },
+      bars: rep(loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'Cadd9'], 'V'), 2) + ' ' + loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'Cadd9'], 'C') + ' ' +
+        loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'Cadd9'], 'V') + ' ' + loop(['G', 'D', 'Em', 'Cadd9', 'G', 'D', 'Cadd9', 'Cadd9'], 'C') + ' G:E',
+      sections: { 0: 'Verse', 16: 'Chorus', 24: 'Verse 2', 32: 'Chorus 2' },
+    },
+    {
+      id: 'brown-eyed-girl', title: 'Brown Eyed Girl', artist: 'Van Morrison', year: 1967, level: 2, needs: 'l62', capo: 0, key: 'G major',
+      about: 'G, C, G, D in the verse; C, D, G, Em in the chorus. Bright pop slap strumming, fast and happy. Start slow.',
+      bpm: 148, min: 70, max: 150,
+      pat: { V: POP, C: ISLAND, E: END },
+      bars: rep(loop(['G', 'C', 'G', 'D'], 'V'), 2) + ' ' + loop(['C', 'D', 'G', 'Em', 'C', 'D', 'G', 'D'], 'C') + ' ' +
+        rep(loop(['G', 'C', 'G', 'D'], 'V'), 2) + ' ' + loop(['C', 'D', 'G', 'Em', 'C', 'D', 'G', 'D'], 'C') + ' ' + rep(loop(['G', 'C', 'G', 'D'], 'V'), 2) + ' G:E',
+      sections: { 0: 'Verse', 8: 'Chorus', 16: 'Verse 2', 24: 'Chorus 2', 32: 'Outro' },
+    },
+    {
+      id: 'no-woman-no-cry', title: 'No Woman, No Cry', artist: 'Bob Marley & The Wailers', year: 1974, level: 2, needs: 'l63', capo: 0, key: 'C major',
+      about: 'C, G, Am, F (play Fmaj7), then C, F, C, G. Kick-bass on 1 and 3 with the slap on 2 and 4 gives the laid-back reggae feel.',
+      bpm: 78, min: 50, max: 90,
+      pat: { V: 'K+T . X . K+T . X .', C: 'D . X U D . X U', E: END },
+      bars: rep(loop(['C', 'G', 'Am', 'Fmaj7', 'C', 'Fmaj7', 'C', 'G'], 'V'), 2) + ' ' + loop(['C', 'G', 'Am', 'Fmaj7', 'C', 'Fmaj7', 'C', 'G'], 'C') + ' ' +
+        loop(['C', 'G', 'Am', 'Fmaj7', 'C', 'Fmaj7', 'C', 'G'], 'V') + ' ' + loop(['C', 'G', 'Am', 'Fmaj7', 'C', 'Fmaj7', 'C', 'G'], 'C') + ' C:E',
+      sections: { 0: 'Verse', 16: 'Chorus', 24: 'Verse 2', 32: 'Chorus 2' },
+    },
+    {
+      id: 'demons', title: 'Demons', artist: 'Imagine Dragons', year: 2012, level: 3, needs: 'l63', capo: 3, key: 'E♭ major',
+      about: 'C, G, Am, F with a capo on 3, all song long. Fingerpicked kick-bass verse, big slap-strum chorus.',
+      bpm: 90, min: 50, max: 100,
+      pat: { V: GROOVE, C: POP, E: END },
+      bars: rep(loop(['C', 'G', 'Am', 'Fmaj7'], 'V'), 3) + ' ' + rep(loop(['C', 'G', 'Am', 'Fmaj7'], 'C'), 2) + ' ' + rep(loop(['C', 'G', 'Am', 'Fmaj7'], 'V'), 2) + ' ' +
+        rep(loop(['C', 'G', 'Am', 'Fmaj7'], 'C'), 2) + ' C:E',
+      sections: { 0: 'Intro', 4: 'Verse', 12: 'Chorus', 20: 'Verse 2', 28: 'Chorus 2' },
+    },
+    {
+      id: 'believer', title: 'Believer', artist: 'Imagine Dragons', year: 2017, level: 3, needs: 'l63', capo: 1, key: 'B♭ minor',
+      about: 'Am, F, C, G with a capo on 1. A stomping kick-bass verse and accented slap strums in the chorus: made for percussive guitar.',
+      bpm: 125, min: 60, max: 130,
+      pat: { V: 'K+T . S . K+T K+T S .', C: 'D! . X U D U X! U', E: END },
+      bars: rep(loop(['Am', 'Fmaj7', 'C', 'G'], 'V'), 3) + ' ' + rep(loop(['Am', 'Fmaj7', 'C', 'G'], 'C'), 2) + ' ' + rep(loop(['Am', 'Fmaj7', 'C', 'G'], 'V'), 2) + ' ' +
+        rep(loop(['Am', 'Fmaj7', 'C', 'G'], 'C'), 2) + ' Am:E',
+      sections: { 0: 'Intro', 4: 'Verse', 12: 'Chorus', 20: 'Verse 2', 28: 'Chorus 2' },
+    },
+    {
+      id: 'imagine', title: 'Imagine', artist: 'John Lennon', year: 1971, level: 3, needs: 'l63', capo: 0, key: 'C major',
+      about: 'Piano chords on guitar: C, Cmaj7 and F in the verse, Am, Dm, F, G in the build-up, F, G, C, E7 in the chorus. Soft kick-bass arpeggios.',
+      bpm: 76, min: 46, max: 90,
+      pat: { V: 'K+T 3 2 1 K+T 3 2 1', C: 'D . X U D . X U', E: END },
+      bars: rep('C,Cmaj7:V Fmaj7:V', 4) + ' ' + loop(['Fmaj7', 'Am', 'Dm', 'Fmaj7', 'G', 'G'], 'V') + ' ' + rep('Fmaj7,G:C C,E7:C', 3) + ' Fmaj7,G:C C:C ' +
+        rep('C,Cmaj7:V Fmaj7:V', 4) + ' ' + loop(['Fmaj7', 'Am', 'Dm', 'Fmaj7', 'G', 'G'], 'V') + ' ' + rep('Fmaj7,G:C C,E7:C', 3) + ' Fmaj7,G:C C:C C:E',
+      sections: { 0: 'Verse', 8: 'Build-up', 14: 'Chorus', 22: 'Verse 2', 30: 'Build-up', 36: 'Chorus 2' },
+    },
+  ];
+  for (const c of easy) { c.cover = true; c.by = c.artist + ' (' + c.year + ')'; }
+  BT.SONGS.unshift(...easy);
+
+  /* Easy version of any song: same chords and form, one strum and one slap per beat pair, 80% tempo. */
+  BT.easySong = function (sg) {
+    const beats = sg.beats || 4, grid = sg.grid || 2;
+    const strum = grid === 4 ? 'D . . . X . . . D . . . X . . .' : grid === 3 ? 'D . . X . . D . . X . .' : beats === 3 ? 'D . X . X .' : beats === 6 ? 'D . . X . .' : 'D . X . D . X .';
+    const pat = { Z: strum, Y: strum.replace(/D/g, 'K').replace(/X/g, 'S') };
+    const bars = String(sg.bars).trim().split(/\s+/).map(tok => {
+      const m = /^([^:]+):([^*]+)(\*\d+)?$/.exec(tok);
+      if (!m) return tok;
+      return m[1] + ':' + (m[1] === 'N' ? 'Y' : 'Z') + (m[3] || '');
+    }).join(' ');
+    return Object.assign({}, sg, { id: sg.id + '-easy', title: sg.title + ' (easy)', pat, bars, bpm: Math.round(sg.bpm * 0.8), easy: true });
+  };
+})();

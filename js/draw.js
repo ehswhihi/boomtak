@@ -103,19 +103,138 @@
     return lines;
   }
 
+  /* ---------- Hands and arms: shaded skin, joints, nails, tendons, cast shadows.
+     Drawn for a right-handed player's view and mirrored for left-handers. ---------- */
+  const SKIN = '#e3ad8a', SKIN_L = '#f5d3ba', SKIN_D = '#93593c', SKIN_S = '#c68a67', NAIL = '#f6e0d5', NAIL_D = '#c59482', SKIN_HI = '#fff0dc';
+  const SLEEVE = '#3b5878', SLEEVE_L = '#56789d', SLEEVE_D = '#20354b';
+  const P2 = (x, y) => f1(x) + ',' + f1(y);
+  /* Defs shared by the hands of one guitar drawing. */
+  function skinDefs(uid) {
+    return s('defs', null,
+      s('radialGradient', { id: 'hb' + uid, cx: 0.45, cy: 0.4, r: 0.75 },
+        s('stop', { offset: '0', 'stop-color': '#f2c7a8' }), s('stop', { offset: '0.65', 'stop-color': '#e1a984' }), s('stop', { offset: '1', 'stop-color': '#bd8160' })));
+  }
+  /* A tapered tube between two points (forearm, sleeve), shaded across its width. */
+  function tube(g, a, b, r1, r2, cols, uid, key) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], rm = (r1 + r2) / 2;
+    const id = 'tg' + uid + key;
+    g.appendChild(s('defs', null, s('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: f1(m[0] + nx * rm), y1: f1(m[1] + ny * rm), x2: f1(m[0] - nx * rm), y2: f1(m[1] - ny * rm) },
+      s('stop', { offset: '0', 'stop-color': cols[2] }), s('stop', { offset: '0.3', 'stop-color': cols[1] }), s('stop', { offset: '0.6', 'stop-color': cols[0] }), s('stop', { offset: '1', 'stop-color': cols[2] }))));
+    const d = 'M' + P2(a[0] + nx * r1, a[1] + ny * r1) + ' L' + P2(b[0] + nx * r2, b[1] + ny * r2) + ' L' + P2(b[0] - nx * r2, b[1] - ny * r2) + ' L' + P2(a[0] - nx * r1, a[1] - ny * r1) + 'Z';
+    g.appendChild(s('path', { d, fill: 'url(#' + id + ')', stroke: cols[3], 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  }
+  function fingerPath(bx, by, tx, ty, w1, w2) {
+    const dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, r1 = w1 / 2, r2 = w2 / 2;
+    return 'M' + P2(bx + nx * r1, by + ny * r1) + ' L' + P2(tx + nx * r2 - ux * r2 * 0.4, ty + ny * r2 - uy * r2 * 0.4) +
+      ' C' + P2(tx + nx * r2 + ux * r2 * 0.55, ty + ny * r2 + uy * r2 * 0.55) + ' ' + P2(tx - nx * r2 + ux * r2 * 0.55, ty - ny * r2 + uy * r2 * 0.55) + ' ' + P2(tx - nx * r2 - ux * r2 * 0.4, ty - ny * r2 - uy * r2 * 0.4) +
+      ' L' + P2(bx - nx * r1, by - ny * r1) + 'Z';
+  }
+  /* One finger seen from the back: shaded, with joint creases and a nail. Returns its group. */
+  function finger(g, bx, by, tx, ty, w1, w2, o) {
+    o = o || {};
+    const dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const el = s('g');
+    el.appendChild(s('path', { d: fingerPath(bx, by, tx, ty, w1, w2), fill: SKIN, stroke: SKIN_D, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
+    el.appendChild(s('path', { d: 'M' + P2(bx + ux * L * 0.1 + nx * w1 * 0.18, by + uy * L * 0.1 + ny * w1 * 0.18) + ' L' + P2(tx - ux * w2 * 0.95 + nx * w2 * 0.2, ty - uy * w2 * 0.95 + ny * w2 * 0.2), stroke: SKIN_L, 'stroke-width': Math.max(2, w2 * 0.28), 'stroke-linecap': 'round', opacity: 0.75 }));
+    el.appendChild(s('path', { d: 'M' + P2(bx + ux * L * 0.08 - nx * w1 * 0.34, by + uy * L * 0.08 - ny * w1 * 0.34) + ' L' + P2(tx - ux * w2 * 0.7 - nx * w2 * 0.32, ty - uy * w2 * 0.7 - ny * w2 * 0.32), stroke: SKIN_S, 'stroke-width': Math.max(1.5, w2 * 0.16), 'stroke-linecap': 'round', opacity: 0.6 }));
+    for (const f of o.joints || [0.4, 0.7]) {
+      const cx = bx + ux * L * f, cy = by + uy * L * f, w = (w1 + (w2 - w1) * f) * 0.32;
+      el.appendChild(s('path', { d: 'M' + P2(cx + nx * w, cy + ny * w) + ' Q' + P2(cx + ux * 3, cy + uy * 3) + ' ' + P2(cx - nx * w, cy - ny * w), fill: 'none', stroke: SKIN_D, 'stroke-width': 1.2, opacity: 0.5, 'stroke-linecap': 'round' }));
+    }
+    if (o.nail !== false) {
+      const ncx = tx - ux * w2 * 0.32, ncy = ty - uy * w2 * 0.32, ang = (Math.atan2(uy, ux) * 180) / Math.PI - 90, rot = 'rotate(' + f1(ang) + ' ' + f1(ncx) + ' ' + f1(ncy) + ')';
+      el.appendChild(s('ellipse', { cx: f1(ncx), cy: f1(ncy), rx: f1(w2 * 0.33), ry: f1(w2 * 0.44), transform: rot, fill: NAIL, stroke: NAIL_D, 'stroke-width': 1 }));
+      el.appendChild(s('ellipse', { cx: f1(ncx + nx * w2 * 0.1), cy: f1(ncy + ny * w2 * 0.1), rx: f1(w2 * 0.08), ry: f1(w2 * 0.2), transform: rot, fill: '#ffffff', opacity: 0.65 }));
+    }
+    g.appendChild(el);
+    return el;
+  }
+  function shadowFinger(g, bx, by, tx, ty, w1, w2, off) {
+    g.appendChild(s('path', { d: fingerPath(bx + off[0], by + off[1], tx + off[0], ty + off[1], w1, w2), fill: '#000', opacity: 0.16 }));
+  }
+  const WRIST = [818, 126], HU = [-0.41, 0.91], HV = [-0.91, -0.41]; // hand axis: toward fingertips, toward thumb
+  /* Strumming arm: sleeve, forearm resting on the edge of the body, hand hanging over the strings.
+     The hand is drawn in its own frame (x toward the thumb, y toward the fingertips). */
+  function strumArm(g, mx, uid, lefty) {
+    const k = lefty ? -1 : 1;
+    tube(g, [mx(1070), -110], [mx(944), 18], 54, 46, [SLEEVE_L, SLEEVE, SLEEVE_D, SLEEVE_D], uid, 's');
+    g.appendChild(s('path', { d: 'M' + P2(mx(990), -60) + ' Q' + P2(mx(976), -20) + ' ' + P2(mx(1000), 6), fill: 'none', stroke: SLEEVE_D, 'stroke-width': 2.5, opacity: 0.6 }));
+    tube(g, [mx(956), 8], [mx(WRIST[0]), WRIST[1]], 36, 27, [SKIN_L, SKIN, SKIN_S, SKIN_D], uid, 'f');
+    g.appendChild(s('path', { d: 'M' + P2(mx(951), -14) + ' L' + P2(mx(958), 40), stroke: SLEEVE_D, 'stroke-width': 7, 'stroke-linecap': 'round' }));
+    const hx = s('g', { transform: 'matrix(' + [k * HV[0], HV[1], k * HU[0], HU[1], mx(WRIST[0]), WRIST[1]].map(n => f1(n * 1000) / 1000).join(' ') + ')' });
+    g.appendChild(hx);
+    const F = [['i', 25, 80, 21, 127, 17, 13], ['m', 8, 84, 7, 137, 18, 14], ['a', -9, 83, -8, 132, 17, 13], ['c', -25, 77, -22, 115, 14, 11]];
+    const back = [[-26, -6], [26, -6], [36, 20], [42, 50], [38, 76], [24, 85], [8, 88], [-9, 87], [-25, 81], [-36, 70], [-38, 40], [-33, 12]];
+    const off = [-10, 6];
+    hx.appendChild(s('path', { d: catmull(back.map(p => [p[0] + off[0], p[1] + off[1]]), true), fill: '#000', opacity: 0.16 }));
+    F.forEach(f => shadowFinger(hx, f[1], f[2], f[3], f[4], f[5], f[6], off));
+    shadowFinger(hx, 33, 30, 76, 66, 24, 18, off);
+    const thumb = finger(hx, 33, 30, 76, 66, 24, 18, { joints: [0.55] });
+    hx.appendChild(s('path', { d: catmull(back, true), fill: 'url(#hb' + uid + ')', stroke: SKIN_D, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    for (const x of [25, 8, -9, -25]) hx.appendChild(s('path', { d: 'M' + P2(x * 0.4, 6) + ' Q' + P2(x * 0.8, 40) + ' ' + P2(x, 72), fill: 'none', stroke: SKIN_S, 'stroke-width': 2.4, opacity: 0.4, 'stroke-linecap': 'round' }));
+    const fingers = {};
+    F.forEach(([key, bx, by, tx, ty, w1, w2]) => { fingers[key] = finger(hx, bx, by, tx, ty, w1, w2); });
+    for (const [x, y] of [[25, 78], [8, 82], [-9, 81], [-25, 75]]) hx.appendChild(s('ellipse', { cx: x, cy: y, rx: 7, ry: 4.5, fill: SKIN_L, opacity: 0.55 }));
+    return { fingers, thumb };
+  }
+  /* Arm poses: [dx, dy, rotate°, scale] relative to the resting hand. */
+  const POSES = {
+    rest: [0, 0, 0, 1], K: [-6, -26, -6, 0.95], S: [-172, 2, 14, 0.97], H: [-45, 4, 0, 0.98], M: [52, 18, -12, 1],
+    N: [118, -146, -35, 0.92], X: [0, 8, 0, 0.94], B: [-150, -36, 10, 0.97], TP: [-244, 14, 0, 1], T: [6, -10, 4, 1], F: [-4, 6, -2, 1],
+  };
+  /* Fretting hand: back of the hand under the neck, fingers arching onto the frets, thumb over the top edge. */
+  function fretHand(g, mx, uid, chord, note) {
+    BT.clear(g);
+    const tipX = fr => G.fretX(fr) - (G.fretX(fr) - G.fretX(fr - 1)) * 0.3;
+    const tips = [];
+    if (note) {
+      if (note.f > 0) { const x = tipX(note.f); tips.push({ n: Math.min(3, note.f), x, y: G.strY(note.s, x) }); }
+    } else if (chord && chord !== 'N' && BT.CHORDS[chord]) {
+      for (let st = 1; st <= 6; st++) {
+        const fr = BT.fretOf(chord, st);
+        if (fr > 0) { const x = tipX(fr); tips.push({ n: BT.fingerOf(chord, st) || 1, x, y: G.strY(st, x) }); }
+      }
+    }
+    const mute = !note && chord === 'N';
+    const px = tips.length ? tips.reduce((a, t) => a + t.x, 0) / tips.length : (G.fretX(1) + G.fretX(3)) / 2;
+    const by = G.cy + G.halfNeck(px);
+    const off = [7, 9];
+    tube(g, [mx(px - 36), by + 96], [mx(px - 200), 560], 33, 40, [SKIN_L, SKIN, SKIN_S, SKIN_D], uid, 'r');
+    const back = [[px - 50, by + 34], [px - 34, by + 22], [px - 4, by + 18], [px + 26, by + 21], [px + 46, by + 32], [px + 48, by + 64], [px + 28, by + 98], [px - 18, by + 108], [px - 46, by + 92], [px - 56, by + 62]];
+    g.appendChild(s('path', { d: catmull(back.map(([x, y]) => [mx(x + off[0]), y + off[1]]), true), fill: '#000', opacity: 0.18 }));
+    const plan = [];
+    for (let n = 1; n <= 4; n++) {
+      const kx = px + (n - 2.5) * 22, ky = by + 24, w1 = n === 4 ? 14 : 17, w2 = n === 4 ? 11 : 13;
+      const t = tips.find(q => q.n === n);
+      if (t) plan.push([kx, ky, t.x + (n - 2.5) * 2.5, t.y + 3, w1, w2, true]);
+      else if (mute) plan.push([kx, ky, kx + 4, G.cy - G.halfNeck(kx) + 8, w1, w2, false]);
+      else plan.push([kx, ky, kx + 3, ky - 14, w1, w2, false]);
+    }
+    plan.forEach(([kx, ky, tx, ty, w1, w2]) => shadowFinger(g, mx(kx), ky, mx(tx), ty, w1, w2, [mx(off[0]) - mx(0), off[1]]));
+    g.appendChild(s('path', { d: catmull(back.map(([x, y]) => [mx(x), y]), true), fill: 'url(#hb' + uid + ')', stroke: SKIN_D, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    for (const dx of [-33, -11, 11, 33]) g.appendChild(s('path', { d: 'M' + P2(mx(px + dx * 0.4), by + 92) + ' Q' + P2(mx(px + dx * 0.8), by + 56) + ' ' + P2(mx(px + dx), by + 30), fill: 'none', stroke: SKIN_S, 'stroke-width': 2.2, opacity: 0.38, 'stroke-linecap': 'round' }));
+    plan.forEach(([kx, ky, tx, ty, w1, w2, press]) => finger(g, mx(kx), ky, mx(tx), ty, w1, w2, { joints: press ? [0.38, 0.7] : [0.5], nail: press || mute }));
+    for (let n = 1; n <= 4; n++) g.appendChild(s('ellipse', { cx: f1(mx(px + (n - 2.5) * 22)), cy: by + 26, rx: 7, ry: 4.5, fill: SKIN_L, opacity: 0.5 }));
+    const tt = G.cy - G.halfNeck(px);
+    finger(g, mx(px - 16), tt + 6, mx(px - 10), tt - 15, 21, 18, { joints: [] });
+  }
+
   /* ---------- The interactive guitar ----------
-     o.crop: 'full' | 'body'; o.zones: show hit zones; o.labels: zone names; o.anatomy: part hotspots */
+     o.crop: 'full' | 'body' | 'neck'; o.zones: hit zones; o.labels: zone names; o.anatomy: part hotspots;
+     o.hands (default on): strumming arm and fretting hand; o.pose: static arm pose for pictures */
   D.guitar = function (o) {
     o = o || {};
     const lefty = o.lefty == null ? BT.isLefty() : o.lefty;
     const mx = x => (lefty ? G.W - x : x);
     const uid = ++gid;
     const vb = o.crop === 'body' ? (lefty ? '0 22 560 376' : '440 22 560 376')
-      : o.crop === 'neck' ? (lefty ? '590 118 400 184' : '10 118 400 184') : '0 0 1000 420';
+      : o.crop === 'neck' ? (lefty ? '590 110 400 250' : '10 110 400 250') : '0 0 1000 420';
     const svg = s('svg', { viewBox: vb, class: 'gtr pic', role: 'img', 'aria-label': o.alt || 'Acoustic guitar seen from the player’s seat' });
     const base = s('g');
     guitarParts(base, mx, uid, false);
     svg.appendChild(base);
+    svg.appendChild(skinDefs(uid));
     const cy = G.cy;
 
     // zones (under the strings)
@@ -135,10 +254,37 @@
     const sg = s('g');
     const lines = stringLines(sg, mx);
     svg.appendChild(sg);
+    const hands = o.hands !== false && !o.anatomy;
+    const fh = s('g');
+    svg.appendChild(fh);
     const fing = s('g');
     svg.appendChild(fing);
+    const armG = s('g');
+    let arm = null;
+    if (hands) {
+      arm = strumArm(armG, mx, uid, lefty);
+      armG.style.transformBox = 'view-box';
+      armG.style.transformOrigin = mx(WRIST[0]) + 'px ' + WRIST[1] + 'px';
+      svg.appendChild(armG);
+      fretHand(fh, mx, uid, 'N');
+    }
     const fx = s('g');
     svg.appendChild(fx);
+    const poseCss = p => { const k = lefty ? -1 : 1; return 'translate(' + (k * p[0]) + 'px,' + p[1] + 'px) rotate(' + (k * p[2]) + 'deg) scale(' + p[3] + ')'; };
+    let restCss = poseCss(POSES.rest);
+    function armTo(name, dur) {
+      if (!arm || !armG.animate) return;
+      armG.animate([{ transform: restCss }, { transform: poseCss(POSES[name] || POSES.rest), offset: 0.35 }, { transform: restCss }], { duration: dur || 300, easing: 'ease-out' });
+    }
+    function armSweep(dir) {
+      if (!arm || !armG.animate) return;
+      const a = dir === 'U' ? 34 : -34;
+      armG.animate([{ transform: poseCss([4, a, 0, 1]) }, { transform: poseCss([-4, -a, 0, 1]) }, { transform: restCss }], { duration: 240, easing: 'ease-in-out' });
+    }
+    function digit(el, dx, dy) { // offsets in the hand's own frame
+      if (!el || !el.animate) return;
+      el.animate([{ transform: 'translate(0px,0px)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px)', offset: 0.4 }, { transform: 'translate(0px,0px)' }], { duration: 260, easing: 'ease-out' });
+    }
 
     if (o.zones && o.labels !== false) {
       const lab = (t, x, y, col) => fx.appendChild(s('text', { x: mx(x), y, 'text-anchor': 'middle', class: 'zlabel', style: 'fill:var(--' + col + ');stroke:#24170f', text: t }));
@@ -180,6 +326,21 @@
       el: svg,
       flash(h, chord) {
         const base0 = () => baseOf(h.k === 'M' ? 'P' : h.k === 'D' || h.k === 'U' || h.k === 'X' ? 'R' : h.k);
+        if (arm) {
+          switch (h.k) {
+            case 'K': armTo('K', 280); break;
+            case 'S': armTo('S', 340); break;
+            case 'H': armTo('H', 220); break;
+            case 'N': armTo('N', 380); break;
+            case 'M': armTo('M', 240); break;
+            case 'X': armTo('X', 220); break;
+            case 'B': armTo('B', 320); digit(arm.thumb, -4, 9); break;
+            case 'TP': armTo('TP', 320); break;
+            case 'D': case 'U': armSweep(h.k); break;
+            case 'P': if (h.role === 'thumb') digit(arm.thumb, -4, 9); else digit(arm.fingers[{ 3: 'i', 2: 'm', 1: 'a' }[h.s] || 'i'], 0, -8); break;
+          }
+          if ((h.k === 'P' && (!chord || chord === 'N')) || h.k === 'HO' || h.k === 'PO') fretHand(fh, mx, uid, 'N', { s: h.s, f: h.f });
+        }
         switch (h.k) {
           case 'N': pulse(zones.N, 0.95, base0()); ring(mx(905), 50, 'knock', 30); break;
           case 'M': pulse(zones.P, 0.85, base0(), 200); BT.chordStrings(chord && chord !== 'N' ? chord : 'Open').filter(x => x >= 3).forEach(x => vib(x, '#b9c6e8')); break;
@@ -205,9 +366,10 @@
       },
       setChord(name) {
         BT.clear(fing);
+        if (hands) fretHand(fh, mx, uid, name);
         const c = BT.CHORDS[name];
         if (!c || name === 'N') {
-          if (name === 'N') fing.appendChild(s('rect', { x: Math.min(mx(150), mx(230)), y: cy - 44, width: 80, height: 88, rx: 16, fill: '#f0d6b0', opacity: 0.55 }));
+          if (name === 'N' && !hands) fing.appendChild(s('rect', { x: Math.min(mx(150), mx(230)), y: cy - 44, width: 80, height: 88, rx: 16, fill: '#f0d6b0', opacity: 0.55 }));
           return;
         }
         for (let st = 1; st <= 6; st++) {
@@ -221,10 +383,13 @@
           }
         }
       },
+      pose(name) { if (arm) { restCss = poseCss(POSES[name] || POSES.rest); armG.style.transform = restCss; } },
+      fretNote(st, f) { if (hands) fretHand(fh, mx, uid, 'N', { s: st, f }); },
       showZones(on) { o.zones = on; for (const k in zones) zones[k].setAttribute('opacity', baseOf(k)); },
       focusZone(id) { for (const k in zones) zones[k].setAttribute('opacity', k === id ? 0.75 : (o.zones && 'KSHR'.includes(k) ? 0.14 : 0)); },
     };
     if (o.chord) api.setChord(o.chord);
+    if (o.pose) api.pose(o.pose);
 
     if (o.anatomy) {
       const parts = D.PARTS;
@@ -495,6 +660,132 @@
     }
     svg.appendChild(s('line', { x1: W - 3, y1: LY(1), x2: W - 3, y2: LY(6), style: 'stroke:var(--ink)', 'stroke-width': 2 }));
     return svg;
+  };
+
+  /* ---------- Explanation diagrams ---------- */
+  const T = (x, y, text, o) => s('text', Object.assign({ x, y, 'font-size': 15, 'font-weight': 650, style: 'fill:var(--ink-2)', text }, o || {}));
+  function arrowHead(svg, x, y, dir, col) {
+    const k = dir === 'down' ? 1 : -1;
+    svg.appendChild(s('path', { d: 'M' + (x - 8) + ',' + (y - 10 * k) + ' L' + x + ',' + y + ' L' + (x + 8) + ',' + (y - 10 * k) + 'Z', style: 'fill:' + col }));
+  }
+  function pendulum(pat) {
+    const toks = pat.trim().split(/\s+/), n = toks.length, grid = n > 8 ? 4 : 2;
+    const W = 680, H = 226, x0 = 46, dx = (W - 2 * x0) / (n - 1), top = 58, bot = 160;
+    const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pic', role: 'img', 'aria-label': 'How the strumming hand moves: down on the numbers, up on the ands' });
+    for (let i = 0; i < 6; i++) svg.appendChild(s('line', { x1: 16, y1: 86 + i * 8, x2: W - 16, y2: 86 + i * 8, style: 'stroke:var(--ink-3)', 'stroke-width': 1.2, opacity: 0.45 }));
+    const pts = [[x0 - dx / 2, top]];
+    for (let i = 0; i < n; i++) pts.push([x0 + i * dx + dx / 2, i % 2 === 0 ? bot : top]);
+    svg.appendChild(s('path', { d: catmull(pts, false), fill: 'none', style: 'stroke:var(--ink-3)', 'stroke-width': 2, 'stroke-dasharray': '5 6' }));
+    toks.forEach((tok, i) => {
+      const x = x0 + i * dx, down = i % 2 === 0, hit = tok !== '.';
+      const col = tok === 'X' ? 'var(--slap)' : tok === 'M' ? 'var(--strum)' : hit ? 'var(--strum)' : 'var(--ink-3)';
+      const y1 = down ? top + 8 : bot - 8, y2 = down ? bot - 12 : top + 12;
+      svg.appendChild(s('line', { x1: x, y1, x2: x, y2, style: 'stroke:' + col, 'stroke-width': hit ? 6 : 2.5, 'stroke-linecap': 'round', 'stroke-dasharray': hit ? null : '4 5' }));
+      arrowHead(svg, x, down ? bot - 4 : top + 4, down ? 'down' : 'up', col);
+      if (hit) svg.appendChild(T(x, 38, tok === 'X' ? '✕' : tok === 'M' ? 'pm' : down ? '↓' : '↑', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 800, style: 'fill:' + col }));
+      else svg.appendChild(T(x, 36, 'miss', { 'text-anchor': 'middle', 'font-size': 17, style: 'fill:var(--ink-3)' }));
+      svg.appendChild(T(x, 214, BT.countLabel(i, grid), { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': i % grid === 0 ? 800 : 600, style: 'fill:var(' + (i % grid === 0 ? '--ink' : '--ink-3') + ');font-family:var(--f-mono)' }));
+    });
+    return svg;
+  }
+  function vibration() {
+    const W = 680, H = 350, xa = 50, xb = 630, L = xb - xa;
+    const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pic', role: 'img', 'aria-label': 'A vibrating string: whole, in halves at fret 12, in thirds at fret 7' });
+    const rows = [
+      [74, 1, 'Open string: the whole string swings. That is the note.', []],
+      [184, 2, 'Touch above fret 12 (half the length): two halves, one octave higher', ['fret 12']],
+      [294, 3, 'Touch above fret 7 (a third): three parts, an octave and a fifth higher', ['fret 7', 'fret 19']],
+    ];
+    rows.forEach(([y, parts, label, nodes]) => {
+      svg.appendChild(T(xa, y - 44, label, { 'font-size': 19 }));
+      svg.appendChild(s('rect', { x: xa - 6, y: y - 16, width: 6, height: 32, style: 'fill:var(--ink-2)' }));
+      svg.appendChild(s('rect', { x: xb, y: y - 16, width: 6, height: 32, style: 'fill:var(--ink-2)' }));
+      const amp = 30 / Math.sqrt(parts);
+      for (let k = 0; k < parts; k++) {
+        const x1 = xa + (k * L) / parts, x2 = xa + ((k + 1) * L) / parts, xm = (x1 + x2) / 2;
+        svg.appendChild(s('path', { d: 'M' + f1(x1) + ',' + y + ' Q' + f1(xm) + ',' + (y - 2 * amp) + ' ' + f1(x2) + ',' + y + ' Q' + f1(xm) + ',' + (y + 2 * amp) + ' ' + f1(x1) + ',' + y + 'Z', style: 'fill:var(--pearl);stroke:var(--pearl)', 'fill-opacity': 0.22, 'stroke-width': 2 }));
+      }
+      svg.appendChild(s('line', { x1: xa, y1: y, x2: xb, y2: y, style: 'stroke:var(--ink-3)', 'stroke-width': 2 }));
+      for (let k = 1; k < parts; k++) {
+        const x = xa + (k * L) / parts;
+        svg.appendChild(s('circle', { cx: f1(x), cy: y, r: 7, style: 'fill:var(--kick)' }));
+        svg.appendChild(T(f1(x), y + 34, nodes[k - 1], { 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 800, style: 'fill:var(--kick)' }));
+      }
+    });
+    svg.appendChild(T(xa, H - 4, 'nut', { 'font-size': 17 }));
+    svg.appendChild(T(xb, H - 4, 'saddle', { 'font-size': 17, 'text-anchor': 'end' }));
+    return svg;
+  }
+  function air() {
+    const W = 680, H = 268;
+    const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pic', role: 'img', 'aria-label': 'Why the kick booms: the top flexes and air pumps through the soundhole' });
+    svg.appendChild(s('path', { d: 'M80,110 Q340,98 600,110 L600,236 Q340,248 80,236 Z', fill: '#e9be72', stroke: '#5a2a12', 'stroke-width': 4 }));
+    svg.appendChild(s('path', { d: 'M96,124 Q340,114 584,124 L584,222 Q340,232 96,222 Z', fill: '#3a1d10' }));
+    svg.appendChild(s('rect', { x: 236, y: 96, width: 84, height: 30, fill: '#3a1d10' }));
+    svg.appendChild(s('path', { d: 'M80,110 Q440,146 600,110', fill: 'none', style: 'stroke:var(--kick)', 'stroke-width': 3, 'stroke-dasharray': '7 6' }));
+    svg.appendChild(s('circle', { cx: 470, cy: 52, r: 24, fill: SKIN, stroke: SKIN_D, 'stroke-width': 3 }));
+    svg.appendChild(s('line', { x1: 470, y1: 78, x2: 470, y2: 100, style: 'stroke:var(--kick)', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    arrowHead(svg, 470, 106, 'down', 'var(--kick)');
+    svg.appendChild(T(502, 48, 'Heel of the hand', { 'font-size': 19 }));
+    svg.appendChild(T(502, 70, 'hits the top', { 'font-size': 19 }));
+    [254, 278, 302].forEach((x, i) => {
+      svg.appendChild(s('path', { d: 'M' + x + ',196 Q' + (x + (i - 1) * 14) + ',140 ' + (x + (i - 1) * 24) + ',62', fill: 'none', style: 'stroke:var(--pearl)', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+      arrowHead(svg, x + (i - 1) * 24, 56, 'up', 'var(--pearl)');
+    });
+    svg.appendChild(T(340, 258, 'Dashed line: the top flexes like a drum skin', { 'font-size': 18, 'text-anchor': 'middle', style: 'fill:var(--kick)' }));
+    svg.appendChild(T(120, 186, 'Air inside', { 'font-size': 19, style: 'fill:#e9d7bd' }));
+    svg.appendChild(T(150, 30, 'Air pumps through the soundhole', { 'font-size': 19, style: 'fill:var(--pearl-2)' }));
+    return svg;
+  }
+  function press() {
+    const W = 690, H = 226;
+    const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pic', role: 'img', 'aria-label': 'Where to press: just behind the fret' });
+    const panels = [[10, 150, 'ok', '✓ Just behind the fret', 'Clear note, light pressure'], [240, 85, 'meh', '✗ In the middle', 'Needs force, often buzzes'], [470, 170, 'bad', '✗ On top of the fret', 'Dead, muffled note']];
+    panels.forEach(([x0, fx2, col, t1, t2]) => {
+      svg.appendChild(s('rect', { x: x0, y: 78, width: 210, height: 96, rx: 8, fill: '#4a2516' }));
+      [x0 + 24, x0 + 186].forEach(x => svg.appendChild(s('rect', { x: x - 3, y: 76, width: 7, height: 100, rx: 2, fill: '#cfc8bb' })));
+      svg.appendChild(s('line', { x1: x0, y1: 126, x2: x0 + 210, y2: 126, stroke: '#c9a15a', 'stroke-width': 3.5 }));
+      svg.appendChild(s('ellipse', { cx: x0 + fx2 + 6, cy: 116, rx: 24, ry: 29, fill: SKIN, stroke: SKIN_D, 'stroke-width': 3 }));
+      svg.appendChild(s('ellipse', { cx: x0 + fx2 + 6, cy: 100, rx: 11, ry: 8, fill: '#f7dcc8' }));
+      svg.appendChild(T(x0 + 105, 36, t1, { 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 800, style: 'fill:var(--' + col + ')' }));
+      svg.appendChild(T(x0 + 105, 62, t2, { 'text-anchor': 'middle', 'font-size': 15.5 }));
+    });
+    svg.appendChild(T(W / 2, 214, '← headstock          body →', { 'text-anchor': 'middle', 'font-size': 18, style: 'fill:var(--ink-3)' }));
+    return svg;
+  }
+  function tabview() {
+    const W = 680, H = 236;
+    const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'pic', role: 'img', 'aria-label': 'TAB is the strings upside down' });
+    const panel = (x0, title, order, tab) => {
+      svg.appendChild(T(x0, 30, title, { 'font-size': 21, 'font-weight': 800, style: 'fill:var(--ink)' }));
+      order.forEach((st, i) => {
+        const y = 66 + i * 30;
+        svg.appendChild(s('line', { x1: x0 + 104, y1: y, x2: x0 + 300, y2: y, stroke: tab ? 'currentColor' : STRCOL(st), style: tab ? 'stroke:var(--ink-3)' : null, 'stroke-width': tab ? 1.6 : WIDTH[st] * 1.3 }));
+        svg.appendChild(T(x0, y + 6, st + ' ' + BT.STRING_NAMES[st] + (st === 6 ? ' thick' : st === 1 ? ' thin' : ''), { 'font-size': 18, 'font-weight': 700 }));
+      });
+      if (tab) {
+        [[1, '3'], [6, '0']].forEach(([st, t]) => {
+          const y = 66 + order.indexOf(st) * 30;
+          svg.appendChild(s('rect', { x: x0 + 190, y: y - 12, width: 24, height: 24, style: 'fill:var(--bg)' }));
+          svg.appendChild(T(x0 + 202, y + 7, t, { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, style: 'fill:var(--finger);font-family:var(--f-mono)' }));
+        });
+      }
+    };
+    panel(6, 'You, looking down', [6, 5, 4, 3, 2, 1], false);
+    panel(370, 'TAB', [1, 2, 3, 4, 5, 6], true);
+    svg.appendChild(T(340, 150, '⇅', { 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 800, style: 'fill:var(--pearl)' }));
+    return svg;
+  }
+  D.diagram = function (name, arg) {
+    switch (name) {
+      case 'pendulum': return pendulum(arg || 'D . X U D U X U');
+      case 'pendulum16': return pendulum(arg || 'D . D U X U D U D . D U X U D U');
+      case 'vibration': return vibration();
+      case 'air': return air();
+      case 'press': return press();
+      case 'tabview': return tabview();
+    }
+    return null;
   };
 
   /* ---------- Small helpers for lesson pictures ---------- */

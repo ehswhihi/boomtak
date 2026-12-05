@@ -44,7 +44,7 @@
     const d = BT.DEEP && BT.DEEP[L.id];
     if (!d) return L.steps;
     const extra = [];
-    if (d.why) extra.push({ t: 'deep', title: 'Understand it deeper', body: d.why, sounds: d.sounds });
+    if (d.why) extra.push({ t: 'deep', title: 'Understand it deeper', body: d.why, sounds: d.sounds, pic: d.pic });
     if (d.mistakes && d.mistakes.length) extra.push({ t: 'mistakes', items: d.mistakes });
     if (d.practice || d.ready) extra.push({ t: 'plan', practice: d.practice, ready: d.ready });
     return L.steps.concat(extra);
@@ -209,7 +209,39 @@
     show(i);
   };
 
+  const POSE_ZONE = { K: 'K', S: 'S', H: 'H', X: 'R', D: 'R', U: 'R', N: 'N', M: 'P', B: 'S' };
+  const POSE_CAP = {
+    K: 'Kick: the heel of your hand drops onto the top near your forearm.',
+    S: 'Snare: the flat fingers slap the strings where the neck meets the body.',
+    H: 'Tick: the index fingernail taps the muted strings softly.',
+    X: 'Slap strum: the open hand lands flat on all strings at once.',
+    N: 'Knock: the knuckles knock on the edge of the body.',
+    M: 'Palm mute: the edge of the hand rests on the strings at the bridge.',
+    T: 'Thumb (p): pushes down through a bass string, strings 6, 5 or 4.',
+    F: 'Fingers: i, m, a pluck strings 3, 2, 1 upward into the palm.',
+    B: 'Thumb slap: the side of the thumb strikes the low strings near the neck.',
+    TP: 'Tap: a strumming-hand finger hammers the fret like a drumstick.',
+  };
   function picFor(name) {
+    if (Array.isArray(name)) return h('div', { style: 'display:grid;gap:12px' }, name.map(picFor).filter(Boolean));
+    if (name.indexOf('pose:') === 0) {
+      const p = name.slice(5), f = h('div', { class: 'figure' });
+      const g = BT.draw.guitar({ crop: p === 'TP' ? 'full' : 'body', zones: true, labels: false, pose: p, chord: p === 'T' || p === 'F' ? 'Em' : 'N' });
+      if (POSE_ZONE[p]) g.focusZone(POSE_ZONE[p]);
+      f.append(g.el, h('div', { class: 'cap' }, POSE_CAP[p] || ''));
+      return f;
+    }
+    const DCAP = {
+      pendulum: 'The hand never stops: down on the numbers, up on the &s. Dashed arrows swing past without touching the strings.',
+      pendulum16: 'Sixteenths: down on 1 and &, up on e and a. Same pendulum, twice as fast.',
+      vibration: 'A light touch above fret 12 or 7 forces a still point (red). The string rings in parts and the note jumps up.',
+      air: 'The top and the air inside swing about 100 times a second. That low swing is the boom of your kick.',
+      press: 'Press with the fingertip right next to the fret wire, on the headstock side. Less pressure, clean note.',
+      tabview: 'TAB is flipped: its top line is the thinnest string. A 3 on the top line means string 1, fret 3.',
+    };
+    if (name.indexOf('pendulum:') === 0) return h('div', { class: 'figure' }, BT.draw.diagram('pendulum', name.slice(9)), h('div', { class: 'cap' }, DCAP.pendulum));
+    const dg = BT.draw.diagram(name);
+    if (dg) return h('div', { class: 'figure' }, dg, DCAP[name] ? h('div', { class: 'cap' }, DCAP[name]) : null);
     const fig = h('div', { class: 'figure' });
     if (name === 'zones') fig.appendChild(BT.draw.guitar({ crop: 'full', zones: true, labels: true }).el);
     else if (name === 'zones-plain') {
@@ -217,9 +249,11 @@
       fig.appendChild(h('div', { class: 'cap' }, 'Seen from your seat: string 6 (thickest) is the top line in this picture, string 1 (thinnest) the bottom line.'));
     } else if (name.startsWith('zone:')) {
       const z = name.slice(5);
-      const g = BT.draw.guitar({ crop: 'body', zones: true, labels: true, extraLabels: ['N', 'P'].includes(z) ? [z] : null });
+      const g = BT.draw.guitar({ crop: 'body', zones: true, labels: true, extraLabels: ['N', 'P'].includes(z) ? [z] : null, pose: { K: 'K', S: 'S', H: 'H', R: 'X', N: 'N', P: 'M' }[z] });
       g.focusZone(z);
       fig.appendChild(g.el);
+      const zp = { K: 'K', S: 'S', H: 'H', R: 'X', N: 'N', P: 'M' }[z];
+      if (zp) fig.appendChild(h('div', { class: 'cap' }, POSE_CAP[zp]));
     } else if (name === 'ladder') {
       const rows = [['Whole note', 1], ['Half notes', 2], ['Quarter notes', 4], ['Eighth notes', 8], ['Sixteenths', 16]];
       fig.appendChild(h('div', { class: 'ladder' }, rows.map(([l, n]) => h('div', { class: 'ladder-row' }, h('span', null, l),
@@ -404,6 +438,7 @@
       case 'deep': {
         box.appendChild(h('p', { class: 'step-kicker' }, 'Go deeper'));
         head(s.title);
+        if (s.pic) { const f = picFor(s.pic); if (f) box.appendChild(f); }
         prose(s.body);
         if (s.sounds) box.appendChild(BT.soundButtons(s.sounds));
         break;
@@ -502,7 +537,7 @@
     wrap.appendChild(h('section', { class: 'section' },
       h('h1', null, 'Songs'),
       h('p', { class: 'muted', style: 'max-width:62ch' }, 'Popular songs arranged as percussive covers, plus traditional tunes and grooves written for this course. Every song plays along with you, slows down, and loops any part.')));
-    wrap.appendChild(h('section', { class: 'section' }, h('h2', null, 'Popular songs as percussive covers'), h('p', { class: 'small muted' }, 'Real songs in their original key (use the capo shown). Chords, structure and grooves only; lyrics are not included.'), h('div', { class: 'song-grid' }, BT.SONGS.filter(s => s.cover).map(songCard))));
+    wrap.appendChild(h('section', { class: 'section' }, h('h2', null, 'Popular songs as percussive covers'), h('p', { class: 'small muted' }, 'Real songs in their original key (use the capo shown). Chords, structure and grooves only; lyrics are not included.'), h('div', { class: 'song-grid' }, BT.SONGS.filter(s => s.cover).slice().sort((x, y) => x.level - y.level).map(songCard))));
     for (let lv = 1; lv <= 5; lv++) {
       const list = BT.SONGS.filter(s => s.level === lv && !s.cover);
       if (!list.length) continue;
@@ -534,6 +569,7 @@
       sg.cover ? h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(sg.title + ' ' + sg.artist + ' percussive guitar cover'), target: '_blank', rel: 'noopener', style: 'color:var(--spruce)' }, 'Watch percussive covers of this song on YouTube') : null,
       h('div', { class: 'row' },
         h('button', { class: 'btn wood big', type: 'button', onclick: open }, BT.icon('play'), 'Play along'),
+        h('button', { class: 'btn big', type: 'button', style: 'background:var(--wood-2);color:var(--wood-ink);border-color:var(--wood-2)', onclick: () => BT.openPlayer(BT.easySong(sg), { title: sg.title + ' · easy', sub: 'One strum and one slap per beat pair, 80% tempo' + (sg.capo ? ' · Capo ' + sg.capo : ''), song: true, key: id + '-easy', onClose: () => BT.route() }) }, 'Easy version'),
         best && best.acc != null ? h('span', { class: 'pill', style: 'background:var(--wood-2);color:var(--wood-ink)' }, BT.icon('trophy'), 'Best ' + Math.round(best.acc * 100) + '% at ' + best.bpm + ' BPM') : null)));
     main.appendChild(head);
     const wrap = h('div', { class: 'wrap' });
