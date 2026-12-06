@@ -1,6 +1,6 @@
 # BoomTak Guitar
 
-Percussive guitar from zero: 65 lessons in 10 units (each with a "go deeper" explanation, common mistakes and a practice plan), 18 songs, play-along player, tuner, metronome, guided practice sessions, ear training, fretboard explorer, groove builder, rhythm reading drill, chord and groove libraries, chord-change trainer, glossary and achievements. Works offline and installs to the home screen.
+Percussive guitar from zero: 65 lessons in 10 units (each with a "go deeper" explanation, common mistakes and a practice plan), 39 songs (21 real covers: chords and grooves, no lyrics), play-along player, tuner, metronome, guided practice sessions, ear training, fretboard explorer, groove builder, rhythm reading drill, chord and groove libraries, chord-change trainer, glossary and achievements. Works offline and installs to the home screen.
 
 ## Where to use it
 
@@ -15,6 +15,8 @@ Percussive guitar from zero: 65 lessons in 10 units (each with a "go deeper" exp
 - `index.html` – shell; `css/app.css` – all styles
 - `js/util.js` helpers + state · `js/music.js` chords, tunings, pattern compiler · `js/audio.js` guitar synth + transport
 - `js/mic.js` tuner pitch + hit detection · `js/draw.js` guitar/chord/hands/posture/TAB drawings · `js/player.js` play-along player
+- `img/hands/` photo-real hand pictures (rendered 3D hands: every chord, every strumming-hand move, single notes, finger names; WebP + small PNG for old phones) · `js/hands-data.js` where each picture sits on the guitar
+- `tools/hands/` the Blender scripts that build, pose and render those hands (see `make_jobs.py` for how to run them)
 - `js/content-lessons.js` the course · `js/content-more.js` v2 lessons + songs · `js/content-deep.js` deeper explanations · `js/content-songs.js` songs + grooves
 - `js/views.js` Learn/Lesson/Songs · `js/tools.js` tools + Me · `js/features.js` ear training, fretboard, builder, glossary, session, reading, achievements · `js/app.js` routing, sync, boot
 - `sw.js` offline cache · `manifest.webmanifest` + `icons/` home-screen app

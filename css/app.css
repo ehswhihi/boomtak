@@ -568,6 +568,7 @@ select.sel { min-height: 40px; border-radius: 10px; border: 1.5px solid var(--li
 .gtr .zone { transition: opacity .2s; }
 .gtr .zlabel { font: 700 26px var(--f-ui); paint-order: stroke; stroke-width: 6px; stroke-linejoin: round; }
 .gtr .hot { cursor: pointer; }
+.gtr .hand-photo { pointer-events: none; }
 .gtr text { font-family: var(--f-ui); }
 .anat-desc { font-size: 16px; min-height: 3em; }
 

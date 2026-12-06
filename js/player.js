@@ -301,6 +301,7 @@
       lower.appendChild(this.gridSlot);
       if (o.guitar !== false) {
         this.gtr = BT.draw.guitar({ crop: o.bigGuitar ? 'full' : 'body', zones: true, labels: !!o.bigGuitar });
+        if (BT.draw.preloadChords) BT.draw.preloadChords(BT.chordsUsed(c));
         const gbox = h('div', { class: 'pl-gtr' }, this.gtr.el);
         if (o.bigGuitar) lower.insertBefore(gbox, this.gridSlot); else lower.appendChild(gbox);
       }

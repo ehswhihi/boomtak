@@ -103,121 +103,70 @@
     return lines;
   }
 
-  /* ---------- Hands and arms: shaded skin, joints, nails, tendons, cast shadows.
-     Drawn for a right-handed player's view and mirrored for left-handers. ---------- */
-  const SKIN = '#e3ad8a', SKIN_L = '#f5d3ba', SKIN_D = '#93593c', SKIN_S = '#c68a67', NAIL = '#f6e0d5', NAIL_D = '#c59482', SKIN_HI = '#fff0dc';
-  const SLEEVE = '#3b5878', SLEEVE_L = '#56789d', SLEEVE_D = '#20354b';
-  const P2 = (x, y) => f1(x) + ',' + f1(y);
-  /* Defs shared by the hands of one guitar drawing. */
-  function skinDefs(uid) {
-    return s('defs', null,
-      s('radialGradient', { id: 'hb' + uid, cx: 0.45, cy: 0.4, r: 0.75 },
-        s('stop', { offset: '0', 'stop-color': '#f2c7a8' }), s('stop', { offset: '0.65', 'stop-color': '#e1a984' }), s('stop', { offset: '1', 'stop-color': '#bd8160' })));
+  /* ---------- Hands and arms: photo-real renders (3D hands made in Blender, img/hands/*).
+     Their places in guitar coordinates come from BT.HANDS (js/hands-data.js). Every picture is made
+     for a right-handed player and mirrored for left-handers. ---------- */
+  const SKIN = '#e3ad8a', SKIN_D = '#93593c'; // skin tones of the small diagram fingers
+  const XLINK = 'http://www.w3.org/1999/xlink', HAND_DIR = 'img/hands/';
+  BT.webp = null;
+  (function () { // WebP with transparency? (old iPhones fall back to PNG)
+    const im = new Image();
+    im.onload = () => { BT.webp = im.width > 0; };
+    im.onerror = () => { BT.webp = false; };
+    im.src = 'data:image/webp;base64,UklGRkoAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAwAAAARBxAR/Q9ERP8DAABWUDggGAAAABQBAJ0BKgEAAQAAAP4AAA3AAP7mtQAAAA==';
+  })();
+  const handUrl = (id, png) => HAND_DIR + id + (png ? '.png' : '.webp');
+  function setHref(el, url) { el.setAttribute('href', url); el.setAttributeNS(XLINK, 'xlink:href', url); }
+  /* An <image> showing one rendered picture; falls back to the PNG copy if WebP cannot be shown. */
+  function photo(id, attrs) {
+    const el = s('image', Object.assign({ preserveAspectRatio: 'none' }, attrs));
+    el.addEventListener('error', function retry() { el.removeEventListener('error', retry); setHref(el, handUrl(id, true)); });
+    setHref(el, handUrl(id, BT.webp === false));
+    return el;
   }
-  /* A tapered tube between two points (forearm, sleeve), shaded across its width. */
-  function tube(g, a, b, r1, r2, cols, uid, key) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], rm = (r1 + r2) / 2;
-    const id = 'tg' + uid + key;
-    g.appendChild(s('defs', null, s('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: f1(m[0] + nx * rm), y1: f1(m[1] + ny * rm), x2: f1(m[0] - nx * rm), y2: f1(m[1] - ny * rm) },
-      s('stop', { offset: '0', 'stop-color': cols[2] }), s('stop', { offset: '0.3', 'stop-color': cols[1] }), s('stop', { offset: '0.6', 'stop-color': cols[0] }), s('stop', { offset: '1', 'stop-color': cols[2] }))));
-    const d = 'M' + P2(a[0] + nx * r1, a[1] + ny * r1) + ' L' + P2(b[0] + nx * r2, b[1] + ny * r2) + ' L' + P2(b[0] - nx * r2, b[1] - ny * r2) + ' L' + P2(a[0] - nx * r1, a[1] - ny * r1) + 'Z';
-    g.appendChild(s('path', { d, fill: 'url(#' + id + ')', stroke: cols[3], 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-  }
-  function fingerPath(bx, by, tx, ty, w1, w2) {
-    const dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, r1 = w1 / 2, r2 = w2 / 2;
-    return 'M' + P2(bx + nx * r1, by + ny * r1) + ' L' + P2(tx + nx * r2 - ux * r2 * 0.4, ty + ny * r2 - uy * r2 * 0.4) +
-      ' C' + P2(tx + nx * r2 + ux * r2 * 0.55, ty + ny * r2 + uy * r2 * 0.55) + ' ' + P2(tx - nx * r2 + ux * r2 * 0.55, ty - ny * r2 + uy * r2 * 0.55) + ' ' + P2(tx - nx * r2 - ux * r2 * 0.4, ty - ny * r2 - uy * r2 * 0.4) +
-      ' L' + P2(bx - nx * r1, by - ny * r1) + 'Z';
-  }
-  /* One finger seen from the back: shaded, with joint creases and a nail. Returns its group. */
-  function finger(g, bx, by, tx, ty, w1, w2, o) {
-    o = o || {};
-    const dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    const el = s('g');
-    el.appendChild(s('path', { d: fingerPath(bx, by, tx, ty, w1, w2), fill: SKIN, stroke: SKIN_D, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
-    el.appendChild(s('path', { d: 'M' + P2(bx + ux * L * 0.1 + nx * w1 * 0.18, by + uy * L * 0.1 + ny * w1 * 0.18) + ' L' + P2(tx - ux * w2 * 0.95 + nx * w2 * 0.2, ty - uy * w2 * 0.95 + ny * w2 * 0.2), stroke: SKIN_L, 'stroke-width': Math.max(2, w2 * 0.28), 'stroke-linecap': 'round', opacity: 0.75 }));
-    el.appendChild(s('path', { d: 'M' + P2(bx + ux * L * 0.08 - nx * w1 * 0.34, by + uy * L * 0.08 - ny * w1 * 0.34) + ' L' + P2(tx - ux * w2 * 0.7 - nx * w2 * 0.32, ty - uy * w2 * 0.7 - ny * w2 * 0.32), stroke: SKIN_S, 'stroke-width': Math.max(1.5, w2 * 0.16), 'stroke-linecap': 'round', opacity: 0.6 }));
-    for (const f of o.joints || [0.4, 0.7]) {
-      const cx = bx + ux * L * f, cy = by + uy * L * f, w = (w1 + (w2 - w1) * f) * 0.32;
-      el.appendChild(s('path', { d: 'M' + P2(cx + nx * w, cy + ny * w) + ' Q' + P2(cx + ux * 3, cy + uy * 3) + ' ' + P2(cx - nx * w, cy - ny * w), fill: 'none', stroke: SKIN_D, 'stroke-width': 1.2, opacity: 0.5, 'stroke-linecap': 'round' }));
-    }
-    if (o.nail !== false) {
-      const ncx = tx - ux * w2 * 0.32, ncy = ty - uy * w2 * 0.32, ang = (Math.atan2(uy, ux) * 180) / Math.PI - 90, rot = 'rotate(' + f1(ang) + ' ' + f1(ncx) + ' ' + f1(ncy) + ')';
-      el.appendChild(s('ellipse', { cx: f1(ncx), cy: f1(ncy), rx: f1(w2 * 0.33), ry: f1(w2 * 0.44), transform: rot, fill: NAIL, stroke: NAIL_D, 'stroke-width': 1 }));
-      el.appendChild(s('ellipse', { cx: f1(ncx + nx * w2 * 0.1), cy: f1(ncy + ny * w2 * 0.1), rx: f1(w2 * 0.08), ry: f1(w2 * 0.2), transform: rot, fill: '#ffffff', opacity: 0.65 }));
-    }
+  /* A hand render at its own place in the guitar picture (null if there is none). */
+  function handImg(g, id, attrs) {
+    const m = BT.HANDS && BT.HANDS[id];
+    if (!m) return null;
+    const el = photo(id, Object.assign({ x: m.x, y: m.y, width: m.w, height: m.h, class: 'hand-photo' }, attrs || {}));
     g.appendChild(el);
     return el;
   }
-  function shadowFinger(g, bx, by, tx, ty, w1, w2, off) {
-    g.appendChild(s('path', { d: fingerPath(bx + off[0], by + off[1], tx + off[0], ty + off[1], w1, w2), fill: '#000', opacity: 0.16 }));
+  D.preloadHands = function (ids) {
+    ids.forEach(id => { if (BT.HANDS && BT.HANDS[id]) { const im = new Image(); im.src = handUrl(id, BT.webp === false); } });
+  };
+  D.preloadChords = chords => D.preloadHands(chords.map(c => 'chord-' + c));
+  function mirrorGroup(g, lefty) {
+    const m = s('g', lefty ? { transform: 'matrix(-1 0 0 1 ' + G.W + ' 0)' } : null);
+    g.appendChild(m);
+    return m;
   }
-  const WRIST = [818, 126], HU = [-0.41, 0.91], HV = [-0.91, -0.41]; // hand axis: toward fingertips, toward thumb
-  /* Strumming arm: sleeve, forearm resting on the edge of the body, hand hanging over the strings.
-     The hand is drawn in its own frame (x toward the thumb, y toward the fingertips). */
-  function strumArm(g, mx, uid, lefty) {
-    const k = lefty ? -1 : 1;
-    tube(g, [mx(1070), -110], [mx(944), 18], 54, 46, [SLEEVE_L, SLEEVE, SLEEVE_D, SLEEVE_D], uid, 's');
-    g.appendChild(s('path', { d: 'M' + P2(mx(990), -60) + ' Q' + P2(mx(976), -20) + ' ' + P2(mx(1000), 6), fill: 'none', stroke: SLEEVE_D, 'stroke-width': 2.5, opacity: 0.6 }));
-    tube(g, [mx(956), 8], [mx(WRIST[0]), WRIST[1]], 36, 27, [SKIN_L, SKIN, SKIN_S, SKIN_D], uid, 'f');
-    g.appendChild(s('path', { d: 'M' + P2(mx(951), -14) + ' L' + P2(mx(958), 40), stroke: SLEEVE_D, 'stroke-width': 7, 'stroke-linecap': 'round' }));
-    const hx = s('g', { transform: 'matrix(' + [k * HV[0], HV[1], k * HU[0], HU[1], mx(WRIST[0]), WRIST[1]].map(n => f1(n * 1000) / 1000).join(' ') + ')' });
-    g.appendChild(hx);
-    const F = [['i', 25, 80, 21, 127, 17, 13], ['m', 8, 84, 7, 137, 18, 14], ['a', -9, 83, -8, 132, 17, 13], ['c', -25, 77, -22, 115, 14, 11]];
-    const back = [[-26, -6], [26, -6], [36, 20], [42, 50], [38, 76], [24, 85], [8, 88], [-9, 87], [-25, 81], [-36, 70], [-38, 40], [-33, 12]];
-    const off = [-10, 6];
-    hx.appendChild(s('path', { d: catmull(back.map(p => [p[0] + off[0], p[1] + off[1]]), true), fill: '#000', opacity: 0.16 }));
-    F.forEach(f => shadowFinger(hx, f[1], f[2], f[3], f[4], f[5], f[6], off));
-    shadowFinger(hx, 33, 30, 76, 66, 24, 18, off);
-    const thumb = finger(hx, 33, 30, 76, 66, 24, 18, { joints: [0.55] });
-    hx.appendChild(s('path', { d: catmull(back, true), fill: 'url(#hb' + uid + ')', stroke: SKIN_D, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-    for (const x of [25, 8, -9, -25]) hx.appendChild(s('path', { d: 'M' + P2(x * 0.4, 6) + ' Q' + P2(x * 0.8, 40) + ' ' + P2(x, 72), fill: 'none', stroke: SKIN_S, 'stroke-width': 2.4, opacity: 0.4, 'stroke-linecap': 'round' }));
-    const fingers = {};
-    F.forEach(([key, bx, by, tx, ty, w1, w2]) => { fingers[key] = finger(hx, bx, by, tx, ty, w1, w2); });
-    for (const [x, y] of [[25, 78], [8, 82], [-9, 81], [-25, 75]]) hx.appendChild(s('ellipse', { cx: x, cy: y, rx: 7, ry: 4.5, fill: SKIN_L, opacity: 0.55 }));
-    return { fingers, thumb };
+  const STRUM_POSES = ['rest', 'K', 'S', 'H', 'X', 'N', 'M', 'T', 'F', 'B', 'TP'];
+  /* Strumming arm: one render per hand position, stacked; only one is visible at a time. */
+  function strumArm(g, lefty) {
+    const inner = mirrorGroup(g, lefty), imgs = {};
+    STRUM_POSES.forEach(p => { const el = handImg(inner, 'strum-' + p, { opacity: p === 'rest' ? 1 : 0 }); if (el) imgs[p] = el; });
+    return imgs.rest ? { imgs } : null;
   }
-  /* Arm poses: [dx, dy, rotate°, scale] relative to the resting hand. */
+  /* Arm poses as a fallback movement: [dx, dy, rotate°, scale] relative to the resting hand. */
   const POSES = {
     rest: [0, 0, 0, 1], K: [-6, -26, -6, 0.95], S: [-172, 2, 14, 0.97], H: [-45, 4, 0, 0.98], M: [52, 18, -12, 1],
     N: [118, -146, -35, 0.92], X: [0, 8, 0, 0.94], B: [-150, -36, 10, 0.97], TP: [-244, 14, 0, 1], T: [6, -10, 4, 1], F: [-4, 6, -2, 1],
   };
-  /* Fretting hand: back of the hand under the neck, fingers arching onto the frets, thumb over the top edge. */
-  function fretHand(g, mx, uid, chord, note) {
+  const WRIST = [818, 126]; // pivot of the fallback arm movement
+  const NOTE_FRET = 5; // single-note hands are rendered at fret 5 and slid along the neck
+  const tipX = fr => G.fretX(fr) - (G.fretX(fr) - G.fretX(fr - 1)) * 0.3;
+  /* Fretting hand: the render for this chord, or for one note (index finger) slid to its fret. */
+  function fretHand(g, lefty, chord, note) {
     BT.clear(g);
-    const tipX = fr => G.fretX(fr) - (G.fretX(fr) - G.fretX(fr - 1)) * 0.3;
-    const tips = [];
-    if (note) {
-      if (note.f > 0) { const x = tipX(note.f); tips.push({ n: Math.min(3, note.f), x, y: G.strY(note.s, x) }); }
-    } else if (chord && chord !== 'N' && BT.CHORDS[chord]) {
-      for (let st = 1; st <= 6; st++) {
-        const fr = BT.fretOf(chord, st);
-        if (fr > 0) { const x = tipX(fr); tips.push({ n: BT.fingerOf(chord, st) || 1, x, y: G.strY(st, x) }); }
-      }
+    const inner = mirrorGroup(g, lefty);
+    if (note && note.f > 0) {
+      const el = handImg(inner, 'note-s' + note.s);
+      if (el) el.setAttribute('transform', 'translate(' + f1(tipX(note.f) - tipX(NOTE_FRET)) + ' 0)');
+      return el;
     }
-    const mute = !note && chord === 'N';
-    const px = tips.length ? tips.reduce((a, t) => a + t.x, 0) / tips.length : (G.fretX(1) + G.fretX(3)) / 2;
-    const by = G.cy + G.halfNeck(px);
-    const off = [7, 9];
-    tube(g, [mx(px - 36), by + 96], [mx(px - 200), 560], 33, 40, [SKIN_L, SKIN, SKIN_S, SKIN_D], uid, 'r');
-    const back = [[px - 50, by + 34], [px - 34, by + 22], [px - 4, by + 18], [px + 26, by + 21], [px + 46, by + 32], [px + 48, by + 64], [px + 28, by + 98], [px - 18, by + 108], [px - 46, by + 92], [px - 56, by + 62]];
-    g.appendChild(s('path', { d: catmull(back.map(([x, y]) => [mx(x + off[0]), y + off[1]]), true), fill: '#000', opacity: 0.18 }));
-    const plan = [];
-    for (let n = 1; n <= 4; n++) {
-      const kx = px + (n - 2.5) * 22, ky = by + 24, w1 = n === 4 ? 14 : 17, w2 = n === 4 ? 11 : 13;
-      const t = tips.find(q => q.n === n);
-      if (t) plan.push([kx, ky, t.x + (n - 2.5) * 2.5, t.y + 3, w1, w2, true]);
-      else if (mute) plan.push([kx, ky, kx + 4, G.cy - G.halfNeck(kx) + 8, w1, w2, false]);
-      else plan.push([kx, ky, kx + 3, ky - 14, w1, w2, false]);
-    }
-    plan.forEach(([kx, ky, tx, ty, w1, w2]) => shadowFinger(g, mx(kx), ky, mx(tx), ty, w1, w2, [mx(off[0]) - mx(0), off[1]]));
-    g.appendChild(s('path', { d: catmull(back.map(([x, y]) => [mx(x), y]), true), fill: 'url(#hb' + uid + ')', stroke: SKIN_D, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-    for (const dx of [-33, -11, 11, 33]) g.appendChild(s('path', { d: 'M' + P2(mx(px + dx * 0.4), by + 92) + ' Q' + P2(mx(px + dx * 0.8), by + 56) + ' ' + P2(mx(px + dx), by + 30), fill: 'none', stroke: SKIN_S, 'stroke-width': 2.2, opacity: 0.38, 'stroke-linecap': 'round' }));
-    plan.forEach(([kx, ky, tx, ty, w1, w2, press]) => finger(g, mx(kx), ky, mx(tx), ty, w1, w2, { joints: press ? [0.38, 0.7] : [0.5], nail: press || mute }));
-    for (let n = 1; n <= 4; n++) g.appendChild(s('ellipse', { cx: f1(mx(px + (n - 2.5) * 22)), cy: by + 26, rx: 7, ry: 4.5, fill: SKIN_L, opacity: 0.5 }));
-    const tt = G.cy - G.halfNeck(px);
-    finger(g, mx(px - 16), tt + 6, mx(px - 10), tt - 15, 21, 18, { joints: [] });
+    const id = 'chord-' + (note ? 'Open' : chord || 'N');
+    return handImg(inner, BT.HANDS && BT.HANDS[id] ? id : 'chord-Open');
   }
 
   /* ---------- The interactive guitar ----------
@@ -234,7 +183,6 @@
     const base = s('g');
     guitarParts(base, mx, uid, false);
     svg.appendChild(base);
-    svg.appendChild(skinDefs(uid));
     const cy = G.cy;
 
     // zones (under the strings)
@@ -262,28 +210,32 @@
     const armG = s('g');
     let arm = null;
     if (hands) {
-      arm = strumArm(armG, mx, uid, lefty);
+      arm = strumArm(armG, lefty);
       armG.style.transformBox = 'view-box';
       armG.style.transformOrigin = mx(WRIST[0]) + 'px ' + WRIST[1] + 'px';
       svg.appendChild(armG);
-      fretHand(fh, mx, uid, 'N');
+      fretHand(fh, lefty, 'N');
     }
     const fx = s('g');
     svg.appendChild(fx);
     const poseCss = p => { const k = lefty ? -1 : 1; return 'translate(' + (k * p[0]) + 'px,' + p[1] + 'px) rotate(' + (k * p[2]) + 'deg) scale(' + p[3] + ')'; };
-    let restCss = poseCss(POSES.rest);
+    let restCss = poseCss(POSES.rest), basePose = 'rest';
+    /* A hit: the picture of the hitting hand flashes in and the resting one comes back. */
     function armTo(name, dur) {
       if (!arm || !armG.animate) return;
-      armG.animate([{ transform: restCss }, { transform: poseCss(POSES[name] || POSES.rest), offset: 0.35 }, { transform: restCss }], { duration: dur || 300, easing: 'ease-out' });
+      const to = arm.imgs[name], from = arm.imgs[basePose];
+      if (to && from && to !== from && to.animate) {
+        const d = (dur || 300) * 1.25;
+        to.animate([{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: d, easing: 'ease-out' });
+        from.animate([{ opacity: 1 }, { opacity: 0, offset: 0.16 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'ease-out' });
+      } else if (!to) {
+        armG.animate([{ transform: restCss }, { transform: poseCss(POSES[name] || POSES.rest), offset: 0.35 }, { transform: restCss }], { duration: dur || 300, easing: 'ease-out' });
+      }
     }
     function armSweep(dir) {
       if (!arm || !armG.animate) return;
       const a = dir === 'U' ? 34 : -34;
       armG.animate([{ transform: poseCss([4, a, 0, 1]) }, { transform: poseCss([-4, -a, 0, 1]) }, { transform: restCss }], { duration: 240, easing: 'ease-in-out' });
-    }
-    function digit(el, dx, dy) { // offsets in the hand's own frame
-      if (!el || !el.animate) return;
-      el.animate([{ transform: 'translate(0px,0px)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px)', offset: 0.4 }, { transform: 'translate(0px,0px)' }], { duration: 260, easing: 'ease-out' });
     }
 
     if (o.zones && o.labels !== false) {
@@ -334,12 +286,12 @@
             case 'N': armTo('N', 380); break;
             case 'M': armTo('M', 240); break;
             case 'X': armTo('X', 220); break;
-            case 'B': armTo('B', 320); digit(arm.thumb, -4, 9); break;
+            case 'B': armTo('B', 320); break;
             case 'TP': armTo('TP', 320); break;
             case 'D': case 'U': armSweep(h.k); break;
-            case 'P': if (h.role === 'thumb') digit(arm.thumb, -4, 9); else digit(arm.fingers[{ 3: 'i', 2: 'm', 1: 'a' }[h.s] || 'i'], 0, -8); break;
+            case 'P': armTo(h.role === 'thumb' ? 'T' : 'F', 260); break;
           }
-          if ((h.k === 'P' && (!chord || chord === 'N')) || h.k === 'HO' || h.k === 'PO') fretHand(fh, mx, uid, 'N', { s: h.s, f: h.f });
+          if ((h.k === 'P' && (!chord || chord === 'N')) || h.k === 'HO' || h.k === 'PO') fretHand(fh, lefty, 'N', { s: h.s, f: h.f });
         }
         switch (h.k) {
           case 'N': pulse(zones.N, 0.95, base0()); ring(mx(905), 50, 'knock', 30); break;
@@ -366,7 +318,7 @@
       },
       setChord(name) {
         BT.clear(fing);
-        if (hands) fretHand(fh, mx, uid, name);
+        if (hands) fretHand(fh, lefty, name);
         const c = BT.CHORDS[name];
         if (!c || name === 'N') {
           if (name === 'N' && !hands) fing.appendChild(s('rect', { x: Math.min(mx(150), mx(230)), y: cy - 44, width: 80, height: 88, rx: 16, fill: '#f0d6b0', opacity: 0.55 }));
@@ -377,14 +329,23 @@
           if (fr < 0) fing.appendChild(s('text', { x: mx(104), y: y + 5, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: '#ff8a7a', text: '×' }));
           else if (fr === 0) fing.appendChild(s('circle', { cx: mx(104), cy: y, r: 4.5, fill: 'none', stroke: '#bff5d6', 'stroke-width': 2 }));
           else {
-            const x = G.fretX(fr) - (G.fretX(fr) - G.fretX(fr - 1)) * 0.32, yy = G.strY(st, x);
-            fing.appendChild(s('circle', { cx: mx(x), cy: yy, r: 10, fill: '#fff4dc', stroke: '#24170f', 'stroke-width': 1.5 }));
-            fing.appendChild(s('text', { x: mx(x), y: yy + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#24170f', text: String(BT.fingerOf(name, st)) }));
+            const tip = hands && BT.HANDS && BT.HANDS['chord-' + name] && BT.HANDS['chord-' + name].tips;
+            let x = G.fretX(fr) - (G.fretX(fr) - G.fretX(fr - 1)) * 0.32, yy = G.strY(st, x);
+            if (tip && tip[st]) { x = tip[st][0]; yy = tip[st][1]; }
+            const r = tip ? 8.5 : 10; // on a photo fingertip: a smaller badge, the nail stays visible around it
+            fing.appendChild(s('circle', { cx: mx(x), cy: yy, r, fill: '#fff4dc', 'fill-opacity': tip ? 0.92 : 1, stroke: '#24170f', 'stroke-width': 1.5 }));
+            fing.appendChild(s('text', { x: mx(x), y: yy + r * 0.45, 'text-anchor': 'middle', 'font-size': r * 1.4, 'font-weight': 800, fill: '#24170f', text: String(BT.fingerOf(name, st)) }));
           }
         }
       },
-      pose(name) { if (arm) { restCss = poseCss(POSES[name] || POSES.rest); armG.style.transform = restCss; } },
-      fretNote(st, f) { if (hands) fretHand(fh, mx, uid, 'N', { s: st, f }); },
+      pose(name) {
+        if (!arm) return;
+        if (arm.imgs[name]) {
+          basePose = name;
+          for (const k in arm.imgs) arm.imgs[k].setAttribute('opacity', k === name ? 1 : 0);
+        } else { restCss = poseCss(POSES[name] || POSES.rest); armG.style.transform = restCss; }
+      },
+      fretNote(st, f) { if (hands) fretHand(fh, lefty, 'N', { s: st, f }); },
       showZones(on) { o.zones = on; for (const k in zones) zones[k].setAttribute('opacity', baseOf(k)); },
       focusZone(id) { for (const k in zones) zones[k].setAttribute('opacity', k === id ? 0.75 : (o.zones && 'KSHR'.includes(k) ? 0.14 : 0)); },
     };
@@ -465,38 +426,34 @@
     return svg;
   };
 
-  /* ---------- Hands with finger names ---------- */
+  /* ---------- Hands with finger names: both hands palm down, seen from above (rendered photos) ---------- */
   D.hands = function (o) {
     o = o || {};
     const lefty = o.lefty == null ? BT.isLefty() : o.lefty;
-    const svg = s('svg', { viewBox: '0 0 360 230', class: 'pic', role: 'img', 'aria-label': 'Finger names for both hands' });
-    const skin = 'var(--panel-2)', edge = 'var(--ink-3)';
-    function hand(ox, thumbRight, labels, col, title) {
-      const g = s('g');
-      const fx = x => (thumbRight ? ox + x : ox + 150 - x);
-      const fingers = [[30, 64, 60], [52, 40, 74], [76, 32, 82], [100, 44, 72]]; // x, top y, length
-      fingers.forEach(([x, top]) => g.appendChild(s('rect', { x: fx(x) - 10, y: top, width: 20, height: 110 - top + 30, rx: 10, style: 'fill:' + skin + ';stroke:' + edge, 'stroke-width': 1.5 })));
-      g.appendChild(s('rect', { x: Math.min(fx(18), fx(118)), y: 104, width: 100, height: 82, rx: 30, style: 'fill:' + skin + ';stroke:' + edge, 'stroke-width': 1.5 }));
-      const th = thumbRight ? 'M' + fx(112) + ',158 L' + fx(146) + ',112' : 'M' + fx(112) + ',158 L' + fx(146) + ',112';
-      g.appendChild(s('path', { d: th, style: 'stroke:' + edge, 'stroke-width': 23, 'stroke-linecap': 'round', fill: 'none' }));
-      g.appendChild(s('path', { d: th, style: 'stroke:' + skin, 'stroke-width': 20, 'stroke-linecap': 'round', fill: 'none' }));
-      const tips = [[30, 72], [52, 48], [76, 40], [100, 52], [146, 112]];
-      tips.forEach(([x, y], i) => {
-        const lb = labels[i];
-        if (!lb) return;
-        g.appendChild(s('circle', { cx: fx(x), cy: y, r: 12, style: 'fill:var(--' + col + ')' }));
-        g.appendChild(s('text', { x: fx(x), y: y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff', text: lb }));
-      });
-      g.appendChild(s('text', { x: ox + 75, y: 214, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, style: 'fill:var(--ink)', text: title }));
-      return g;
+    const svg = s('svg', { viewBox: '0 0 360 236', class: 'pic', role: 'img', 'aria-label': 'Finger names for both hands' });
+    const FRET = { little: '4', ring: '3', middle: '2', index: '1', thumb: 'T' }, PICK = { ring: 'a', middle: 'm', index: 'i', thumb: 'p' };
+    function hand(id, ox, labels, col, title) {
+      const m = BT.HANDS && BT.HANDS[id], bw = 168, bh = 196;
+      if (m) {
+        const k = Math.min(bw / m.w, bh / m.h), w = m.w * k, hgt = m.h * k, x = ox + (bw - w) / 2, y = 6 + (bh - hgt);
+        svg.appendChild(photo(id, { x: f1(x), y: f1(y), width: f1(w), height: f1(hgt) }));
+        for (const f in labels) {
+          const t = m.tips[f];
+          if (!t) continue;
+          const cx = x + t[0] * w, cy = Math.max(13, y + t[1] * hgt - 15);
+          svg.appendChild(s('circle', { cx: f1(cx), cy: f1(cy), r: 11.5, style: 'fill:var(--' + col + ')', stroke: '#fff', 'stroke-width': 1.5 }));
+          svg.appendChild(s('text', { x: f1(cx), y: f1(cy + 5), 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff', text: labels[f] }));
+        }
+      }
+      svg.appendChild(s('text', { x: ox + bw / 2, y: 228, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, style: 'fill:var(--ink)', text: title }));
     }
-    const fret = ['4', '3', '2', '1', 'T'], pick = ['', 'a', 'm', 'i', 'p'];
+    // left picture: a left hand (thumb on the right), right picture: a right hand
     if (!lefty) {
-      svg.appendChild(hand(10, true, fret, 'pearl', 'Left hand: fretting'));
-      svg.appendChild(hand(200, false, pick, 'finger', 'Right hand: strumming'));
+      hand('names-fret', 6, FRET, 'pearl', 'Left hand: fretting');
+      hand('names-pick', 186, PICK, 'finger', 'Right hand: strumming');
     } else {
-      svg.appendChild(hand(10, true, pick, 'finger', 'Left hand: strumming'));
-      svg.appendChild(hand(200, false, fret, 'pearl', 'Right hand: fretting'));
+      hand('names-fret', 6, PICK, 'finger', 'Left hand: strumming');
+      hand('names-pick', 186, FRET, 'pearl', 'Right hand: fretting');
     }
     return svg;
   };
